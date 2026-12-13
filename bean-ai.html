@@ -159,11 +159,11 @@
     <p class="sub">手機拍照，本機即時分析每一顆生豆的瑕疵分類。</p>
     <p class="en">On-device green coffee bean defect screening. Your photo never leaves this browser.</p>
     <div class="versions" aria-label="版本資訊">
-      <span>App v1.2.0（Muse）</span>
+      <span>App v1.2.1（Muse）</span>
       <span>辨識模型：色彩特徵 v1.2.0</span>
       <span>樣本資料庫：本機 v1.0.0</span>
     </div>
-    <p class="honest">誠實標示：這是色彩特徵本機辨識，適合教學示範與流程驗證；正式分級需以教師確認樣本持續校正。v1.1.0 已修正深色背景誤數問題；v1.2.0 修正淺色蟲蛀豆被誤判發霉：蟲孔特徵優先判定，發霉與破損殼規則收緊，不再把淺色豆身本身算成瑕疵。</p>
+    <p class="honest">誠實標示：這是色彩特徵本機辨識，適合教學示範與流程驗證；正式分級需以教師確認樣本持續校正。v1.1.0 已修正深色背景誤數問題；v1.2.0 修正淺色蟲蛀豆被誤判發霉：蟲孔特徵優先判定，發霉與破損殼規則收緊，不再把淺色豆身本身算成瑕疵。v1.2.1 教師訓練樣本 CSV 改為全中文表頭與中文分類值，方便直接用 Excel 檢視。</p>
   </header>
 
   <section class="card" aria-labelledby="h-input">
@@ -262,7 +262,7 @@
 
   <footer>
     <a href="/">← 回首頁</a>
-    <div>Bean AI Muse 版 · App v1.2.0（Muse）</div>
+    <div>Bean AI Muse 版 · App v1.2.1（Muse）</div>
   </footer>
 </div>
 
@@ -270,7 +270,7 @@
 (function(){
   "use strict";
 
-  var APP_VERSION = "1.2.0";
+  var APP_VERSION = "1.2.1";
   var MODEL_VERSION = "1.2.0";
   var SAMPLE_DB_VERSION = "1.0.0";
 
@@ -944,30 +944,34 @@
       download("bean-ai-teacher-samples-" + stamp() + ".json",
                JSON.stringify(payload, null, 2), "application/json;charset=utf-8");
     } else {
-      var head = ["id","status","category","categoryLabel","secondary",
-        "ratio_normal","ratio_black","ratio_partialBlack","ratio_mold",
-        "ratio_fermented","ratio_insect","ratio_shell","ratio_unknown",
-        "defectRatio","confidence","bbox_x","bbox_y","bbox_w","bbox_h",
-        "source","appVersion","modelVersion","sampleDbVersion"];
+      var head = ["編號","狀態","分類","分類名稱","次要標籤",
+        "正常占比","黑豆占比","局部黑化占比","發霉占比",
+        "發酵占比","蟲蛀占比","破損殼占比","未判定占比",
+        "主要瑕疵占比","信心","框選位置X","框選位置Y","框選寬度","框選高度",
+        "來源","程式版本","模型版本","樣本資料庫版本"];
       function esc(v){
         v = String(v == null ? "" : v);
         return /[",\n]/.test(v) ? '"' + v.replace(/"/g,'""') + '"' : v;
       }
       var lines = [head.join(",")];
       records.forEach(function(r){
+        var secondaryLabels = r.secondary.map(function(k){
+          return CATEGORIES[k] ? CATEGORIES[k].label : k;
+        }).join("、");
         lines.push([
-          r.id, r.status, r.category, r.categoryLabel, r.secondary.join("|"),
+          r.id, "已確認", r.categoryLabel, r.categoryLabel, secondaryLabels,
           r.ratios.normal, r.ratios.black, r.ratios.partialBlack, r.ratios.mold,
           r.ratios.fermented, r.ratios.insect, r.ratios.shell, r.ratios.unknown,
           r.defectRatio, r.confidence, r.bbox.x, r.bbox.y, r.bbox.w, r.bbox.h,
           r.source, r.appVersion, r.modelVersion, r.sampleDbVersion
         ].map(esc).join(","));
       });
-      download("bean-ai-teacher-samples-" + stamp() + ".csv",
+      download("教師訓練樣本-" + stamp() + ".csv",
                "\ufeff" + lines.join("\r\n"), "text/csv;charset=utf-8");
     }
-    showExportMsg("已匯出 " + records.length + " 筆已確認教師樣本（" + format.toUpperCase() +
-      "），內含 status:\"confirmed\"、分類、各瑕疵占比與版本資訊。", "ok");
+    showExportMsg(format === "csv"
+      ? "已匯出 " + records.length + " 筆已確認教師樣本（CSV），表頭、狀態與分類皆為中文，含各瑕疵占比與版本資訊，可直接用 Excel 開啟。"
+      : "已匯出 " + records.length + " 筆已確認教師樣本（JSON），內含已確認狀態、分類、各瑕疵占比與版本資訊，供程式讀取。", "ok");
   }
 
   /* ---------- wiring ---------- */
