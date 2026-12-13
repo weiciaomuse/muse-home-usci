@@ -159,11 +159,11 @@
     <p class="sub">手機拍照，本機即時分析每一顆生豆的瑕疵分類。</p>
     <p class="en">On-device green coffee bean defect screening. Your photo never leaves this browser.</p>
     <div class="versions" aria-label="版本資訊">
-      <span>App v1.0.0（Muse）</span>
-      <span>辨識模型：色彩特徵 v1.0.0</span>
+      <span>App v1.1.0（Muse）</span>
+      <span>辨識模型：色彩特徵 v1.1.0</span>
       <span>樣本資料庫：本機 v1.0.0</span>
     </div>
-    <p class="honest">誠實標示：這是色彩特徵本機辨識第一版，適合教學示範與流程驗證；正式分級需以教師確認樣本持續校正。</p>
+    <p class="honest">誠實標示：這是色彩特徵本機辨識，適合教學示範與流程驗證；正式分級需以教師確認樣本持續校正。v1.1.0 已修正深色背景照片把背景誤數成豆子的問題。</p>
   </header>
 
   <section class="card" aria-labelledby="h-input">
@@ -191,7 +191,7 @@
       <summary>拍照小訣竅（辨識更準）</summary>
       <ul>
         <li>把生豆平鋪在單色托盤或紙面上，豆子彼此不要重疊、不要黏在一起。</li>
-        <li>背景與豆子顏色差異越大越好（例如淺色紙面配綠色生豆）；綠色生豆會被偵測，不會當成背景。</li>
+        <li>背景與豆子顏色差異越大越好（淺色紙面配綠色生豆，或深色托盤配淺色豆都可以）；綠色生豆會被偵測，不會當成背景。</li>
         <li>光線均勻、避免強烈陰影與反光；鏡頭正對豆面拍攝。</li>
         <li>一張照片約 10–60 顆最適合；太密或太遠時單顆像素太少，信心會降低。</li>
       </ul>
@@ -250,7 +250,7 @@
   <section class="card" aria-labelledby="h-rules">
     <h2 id="h-rules">分類規則（本版實作）</h2>
     <ul class="rules">
-      <li><strong>偵測：</strong>以照片四角平均為背景色，與背景色差夠大的像素視為豆子，再以連通區域分割出每一顆；綠色生豆與背景差異明顯，會被偵測、不會漏檢。</li>
+      <li><strong>偵測：</strong>以照片四角平均為背景色，門檻依每張照片的色差分布自動調整（Otsu 法，深色背景自動提高門檻、淺色背景維持低門檻），再做形態學清理填補中央溝與蟲孔、去除背景斑點，並以面積、尺寸、填充率與長寬比過濾掉背景殘片與陰影，最後以連通區域分割出每一顆；綠色生豆與背景差異明顯，會被偵測、不會漏檢。</li>
       <li><strong>黑豆優先：</strong>黑色像素占比達 50% 時直接歸黑豆。</li>
       <li><strong>發霉直歸：</strong>發霉像素占比達 20% 時直接歸發霉豆。</li>
       <li><strong>占比最大為主：</strong>其餘情況取占比最大的瑕疵為主要分類（局部黑化／發霉／發酵／蟲蛀／破損殼），其他達門檻者列為次要標籤。</li>
@@ -261,7 +261,7 @@
 
   <footer>
     <a href="/">← 回首頁</a>
-    <div>Bean AI Muse 版 · App v1.0.0（Muse）</div>
+    <div>Bean AI Muse 版 · App v1.1.0（Muse）</div>
   </footer>
 </div>
 
@@ -269,8 +269,8 @@
 (function(){
   "use strict";
 
-  var APP_VERSION = "1.0.0";
-  var MODEL_VERSION = "1.0.0";
+  var APP_VERSION = "1.1.0";
+  var MODEL_VERSION = "1.1.0";
   var SAMPLE_DB_VERSION = "1.0.0";
 
   var CATEGORIES = {
@@ -376,6 +376,54 @@
     };
   }
 
+  /* ---------- detection helpers: Otsu threshold + morphology ---------- */
+  // Otsu threshold over the per-pixel colour-distance distribution (0..441).
+  function otsuThreshold(dist){
+    var hist = new Float64Array(442);
+    for (var i=0; i<dist.length; i++){
+      var b = Math.round(dist[i]);
+      if (b < 0) b = 0; else if (b > 441) b = 441;
+      hist[b]++;
+    }
+    var total = dist.length, sumAll = 0;
+    for (var k=0; k<442; k++) sumAll += k * hist[k];
+    var sumB = 0, wB = 0, best = -1, thr = 0;
+    for (var t=0; t<442; t++){
+      wB += hist[t];
+      if (wB === 0) continue;
+      var wF = total - wB;
+      if (wF === 0) break;
+      sumB += t * hist[t];
+      var mB = sumB / wB, mF = (sumAll - sumB) / wF;
+      var between = wB * wF * (mB - mF) * (mB - mF);
+      if (between > best){ best = between; thr = t; }
+    }
+    return thr;
+  }
+
+  // Separable square erosion/dilation; out-of-bounds is ignored so beans
+  // touching the photo edge are not eaten away.
+  function morphPass(src, w, h, r, erode, horizontal){
+    var out = new Uint8Array(w*h);
+    for (var y=0; y<h; y++){
+      for (var x=0; x<w; x++){
+        var v = erode ? 1 : 0;
+        for (var o=-r; o<=r; o++){
+          var nx = horizontal ? x+o : x;
+          var ny = horizontal ? y : y+o;
+          if (nx < 0 || nx >= w || ny < 0 || ny >= h) continue;
+          var s = src[ny*w+nx];
+          if (erode && !s){ v = 0; break; }
+          if (!erode && s){ v = 1; break; }
+        }
+        out[y*w+x] = v;
+      }
+    }
+    return out;
+  }
+  function erodeMask(m, w, h, r){ return morphPass(morphPass(m, w, h, r, true, true), w, h, r, true, false); }
+  function dilateMask(m, w, h, r){ return morphPass(morphPass(m, w, h, r, false, true), w, h, r, false, false); }
+
   /* ---------- detection: background from 4 corners + connected components ---------- */
   function analyze(){
     var w = sourceCanvas.width, h = sourceCanvas.height;
@@ -397,18 +445,32 @@
     });
     br/=bn; bg/=bn; bb/=bn;
 
-    // foreground mask: colour distance from background
-    var DIST = 36;
-    var mask = new Uint8Array(w*h);
+    // foreground mask: colour distance from background, with an adaptive
+    // threshold. A fixed low threshold counts a dark, textured, gradient
+    // background as foreground (5 beans were counted as 14); Otsu on the
+    // distance distribution raises the bar on dark backgrounds while the
+    // floor keeps pale shell beans detectable on light backgrounds.
+    var dist = new Float32Array(w*h);
     for (var p=0; p<w*h; p++){
       var j = p*4;
       var dr=data[j]-br, dg=data[j+1]-bg, db=data[j+2]-bb;
-      if (dr*dr + dg*dg + db*db > DIST*DIST) mask[p] = 1;
+      dist[p] = Math.sqrt(dr*dr + dg*dg + db*db);
     }
+    var DIST = clamp(otsuThreshold(dist) * 0.55, 52, 78);
+    var mask = new Uint8Array(w*h);
+    for (var q=0; q<w*h; q++){
+      if (dist[q] > DIST) mask[q] = 1;
+    }
+
+    // morphology: closing fills the centre crease / bore holes that would
+    // split one bean in two, opening then removes background speckles.
+    var mr = clamp(Math.round(Math.min(w, h) * 0.004), 1, 3);
+    mask = erodeMask(dilateMask(mask, w, h, mr), w, h, mr);  // closing
+    mask = dilateMask(erodeMask(mask, w, h, mr), w, h, mr);  // opening
 
     // connected components (4-neighbour flood fill)
     var visited = new Uint8Array(w*h);
-    var minArea = Math.max(60, Math.round(w*h*0.00025));
+    var minArea = Math.max(200, Math.round(w*h*0.0007));
     var found = [];
     var stack = [];
     for (var start=0; start<w*h; start++){
@@ -428,13 +490,29 @@
         if (cy>0   && mask[cur-w] && !visited[cur-w]){ visited[cur-w]=1; stack.push(cur-w); }
         if (cy<h-1 && mask[cur+w] && !visited[cur+w]){ visited[cur+w]=1; stack.push(cur+w); }
       }
-      if (pixels.length >= minArea && pixels.length <= w*h*0.65){
+      // component filters: reject background blobs fused to beans, small
+      // speckles, thin shadows and other non-bean shapes.
+      var bw = maxX-minX+1, bh = maxY-minY+1;
+      if (pixels.length >= minArea &&
+          bw >= w*0.02 && bw <= w*0.55 &&
+          bh >= h*0.02 && bh <= h*0.55 &&
+          pixels.length / (bw*bh) >= 0.38 &&
+          bw/bh >= 0.28 && bw/bh <= 3.6){
         found.push({
           pixels:pixels,
-          bbox:{x:minX,y:minY,w:maxX-minX+1,h:maxY-minY+1},
+          bbox:{x:minX,y:minY,w:bw,h:bh},
           cx:sumX/pixels.length, cy:sumY/pixels.length
         });
       }
+    }
+
+    // drop fragments (shadows / leftovers) far smaller than a typical bean
+    if (found.length >= 3){
+      var areas = found.map(function(b){ return b.pixels.length; })
+                       .sort(function(a,b){ return a-b; });
+      var mid = Math.floor(areas.length/2);
+      var median = areas.length % 2 ? areas[mid] : (areas[mid-1]+areas[mid])/2;
+      found = found.filter(function(b){ return b.pixels.length >= median*0.18; });
     }
 
     // reading order: group into rows by vertical overlap, then left to right
