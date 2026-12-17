@@ -359,6 +359,14 @@ footer{flex:none;font-size:12.5px;line-height:1.45;padding-bottom:0;white-space:
 .wrap.is-mobile .chart-head{min-height:58px}
 .wrap.is-mobile .chart-legend{font-size:11px;gap:8px}
 .wrap.is-mobile .chart-readout{font-size:11.5px}
+/* ===== Windy 研判分頁 ===== */
+.layer-tabs button{flex:1;white-space:nowrap;padding:6px 8px}
+.wrap.is-mobile .layer-tabs button{font-size:12px;padding:5px 2px}
+#windyPane{display:flex;flex-direction:column;flex:1;min-height:0;overflow:hidden}
+#windyStage{margin-top:8px;background:#dceef5}
+#windyStage iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;border-radius:10px}
+.windy-fallback{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:20px;color:var(--muted);font-weight:700}
+.windy-fallback a{background:var(--teal);color:#fff;font-weight:900;padding:10px 22px;border-radius:99px;text-decoration:none}
 /* ===== 左下一週縮窄、空間讓給雲圖（2026-12-17 使用者截圖要求）=====
    桌機畫布內寬 1324、gap 14：左欄 1.58fr≈892 → 0.90fr≈590，
    右欄 0.74fr≈418 → 1.10fr≈720（+302px 全給圖區）。
@@ -488,6 +496,7 @@ footer{flex:none;font-size:12.5px;line-height:1.45;padding-bottom:0;white-space:
         <button type="button" role="tab" data-layer="radar" aria-selected="true">雷達迴波</button>
         <button type="button" role="tab" data-layer="temp" aria-selected="false">溫度預測</button>
         <button type="button" role="tab" data-layer="rain" aria-selected="false">降雨預測</button>
+        <button type="button" role="tab" data-layer="windy" aria-selected="false">Windy</button>
       </div>
 
       <div id="radarPane">
@@ -511,6 +520,18 @@ footer{flex:none;font-size:12.5px;line-height:1.45;padding-bottom:0;white-space:
         </div>
         <div class="stage" id="chartStage"><p class="stage-msg">圖表載入中…</p></div>
         <p class="src-line" id="chartSrc">未來 12 小時・預報（Open-Meteo）。</p>
+      </div>
+
+      <div id="windyPane" hidden>
+        <div class="stage" id="windyStage">
+          <p class="stage-msg" id="windyMsg">Windy 地圖載入中…</p>
+          <div class="windy-fallback" id="windyFallback" hidden>
+            <p>Windy 地圖暫時載入不到，可能是網路或瀏覽器阻擋嵌入。</p>
+            <a id="windyFallbackLink" href="https://www.windy.com/24.806/120.971?24.806,120.971,8" target="_blank" rel="noopener">開啟 Windy</a>
+          </div>
+        </div>
+        <p class="src-line" id="windySrc">來源：Windy.com（ECMWF 模式），可拖移、縮放、切換圖層研判。
+          <a id="windyOpen" href="https://www.windy.com/24.806/120.971?24.806,120.971,8" target="_blank" rel="noopener">開啟 Windy</a></p>
       </div>
     </section>
   </div>
@@ -764,7 +785,7 @@ setPlayBtn($("radarPlay"),false,"雷達動畫");
    滑鼠移過或觸控拖移顯示該時刻數值（上方 readout＋十字線）。 */
 function renderChart(){
   var stage=$("chartStage");
-  if(!stage||layer==="radar")return;
+  if(!stage||(layer!=="temp"&&layer!=="rain"))return;
   if(!chartData||chartData.temp.length<12){
     $("chartReadout").textContent="資料暫時抓不到";
     stage.innerHTML='<p class="stage-msg">圖表資料暫時抓不到，請按上方重新載入。</p>';
@@ -1005,14 +1026,72 @@ $("radarPlay").addEventListener("click",function(){
   },550);
 });
 $("radarRefresh").addEventListener("click",loadRadar);
+/* ===== Windy 研判（官方 embed2 嵌入，lazy load）=====
+   預設 overlay=wind：風場是 Windy 招牌圖層，與雷達迴波、降雨圖表互補，
+   可研判風向風速與系統走向；使用者可在地圖選單自行切換雨、雲、溫度等圖層。
+   中心與標記跟隨目前選擇地區；切換地區後若已載入過，重新載入到新座標。 */
+var windyLoadedKey="", windyLoadTimer=null;
+function windyEmbedUrl(){
+  var lat=current.lat.toFixed(3), lon=current.lon.toFixed(3);
+  return "https://embed.windy.com/embed2.html?lat="+lat+"&lon="+lon+
+    "&detailLat="+lat+"&detailLon="+lon+
+    "&zoom=8&level=surface&overlay=wind&product=ecmwf"+
+    "&menu=true&message=true&marker=true&calendar=now&pressure=true"+
+    "&type=map&location=coordinates&detail="+
+    "&metricWind="+encodeURIComponent("m/s")+
+    "&metricTemp="+encodeURIComponent("°C")+
+    "&metricRain=mm&radarRange=-1";
+}
+function windyOpenUrl(){
+  var lat=current.lat.toFixed(3), lon=current.lon.toFixed(3);
+  return "https://www.windy.com/"+lat+"/"+lon+"?"+lat+","+lon+",8";
+}
+function syncWindyLinks(){
+  var url=windyOpenUrl();
+  var a=$("windyOpen"), b=$("windyFallbackLink");
+  if(a)a.href=url;
+  if(b)b.href=url;
+}
+function ensureWindy(){
+  syncWindyLinks();
+  var key=current.lat.toFixed(3)+","+current.lon.toFixed(3);
+  if(windyLoadedKey===key)return;
+  windyLoadedKey=key;
+  var stage=$("windyStage");
+  var old=stage.querySelector("iframe");
+  if(old)old.remove();
+  $("windyFallback").hidden=true;
+  $("windyMsg").hidden=false;
+  $("windyMsg").textContent="Windy 地圖載入中…";
+  var fr=document.createElement("iframe");
+  fr.title="Windy 天氣地圖（"+regionLabel()+"）";
+  fr.loading="lazy";
+  fr.setAttribute("allowfullscreen","");
+  fr.referrerPolicy="no-referrer-when-downgrade";
+  fr.addEventListener("load",function(){
+    if(windyLoadTimer)clearTimeout(windyLoadTimer);
+    $("windyMsg").hidden=true;
+    $("windyFallback").hidden=true;
+  });
+  fr.src=windyEmbedUrl();
+  stage.appendChild(fr);
+  if(windyLoadTimer)clearTimeout(windyLoadTimer);
+  windyLoadTimer=setTimeout(function(){
+    /* 跨網域無法確認 iframe 內容；load 事件逾時未觸發才顯示備援 */
+    $("windyMsg").hidden=true;
+    $("windyFallback").hidden=false;
+  },15000);
+}
 document.querySelectorAll("[data-layer]").forEach(function(btn){
   btn.addEventListener("click",function(){
     layer=btn.dataset.layer;
     document.querySelectorAll("[data-layer]").forEach(function(b){
       b.setAttribute("aria-selected",b===btn?"true":"false")});
     $("radarPane").hidden=layer!=="radar";
-    $("predPane").hidden=layer==="radar";
-    if(layer!=="radar"){stopRadarPlay();renderChart()}
+    $("predPane").hidden=!(layer==="temp"||layer==="rain");
+    $("windyPane").hidden=layer!=="windy";
+    if(layer==="temp"||layer==="rain"){stopRadarPlay();renderChart()}
+    else if(layer==="windy"){stopRadarPlay();ensureWindy()}
   });
 });
 
@@ -1046,6 +1125,8 @@ function syncRegionUI(){
   sel.value=current.located?"__loc":current.name;
   sel.classList.toggle("is-located",!!current.located);
   sel.title=regionLabel();
+  syncWindyLinks();
+  if(windyLoadedKey)ensureWindy();
   $("windLabel").textContent=(current.name==="新竹市")?"風城的風":"風速";
   document.title=regionLabel()+"天氣";
 }
@@ -1148,7 +1229,7 @@ function fitToScreen(){
   app.style.width=dw+"px";
   app.style.height=dh+"px";
   app.style.transform="translate(-50%,-50%) scale("+scale+")";
-  if(layer!=="radar")renderChart();
+  if(layer==="temp"||layer==="rain")renderChart();
 }
 fitToScreen();
 window.addEventListener("resize",fitToScreen);
