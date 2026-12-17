@@ -44,6 +44,9 @@ header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:relative
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230a5f68' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
   background-repeat:no-repeat;background-position:right 10px center;
 }
+.region-select.is-located{font-size:20px;max-width:262px;padding:0 30px 0 12px}
+.region-select option{font-size:16px}
+.region-select option[value="__loc"]{font-size:14px}
 .locate-btn{
   height:38px;padding:0 14px;border:1px solid var(--teal);border-radius:99px;
   background:var(--card);color:var(--teal-d);font-size:15px;font-weight:900;
@@ -184,6 +187,7 @@ footer a{color:var(--teal-d);font-weight:700}
 .wrap.is-mobile header{gap:8px;flex-wrap:nowrap}
 .wrap.is-mobile header h1{font-size:25px;white-space:nowrap}
 .wrap.is-mobile .region-select{font-size:20px;height:36px;max-width:118px;padding:0 26px 0 8px;background-position:right 7px center}
+.wrap.is-mobile .region-select.is-located{font-size:14px;max-width:180px;padding:0 22px 0 7px;background-position:right 6px center}
 .wrap.is-mobile .locate-btn{height:36px;padding:0 9px;font-size:13px;gap:3px}
 .wrap.is-mobile .locate-btn svg{width:15px;height:15px}
 .wrap.is-mobile .loc-msg{top:42px;max-width:340px;font-size:12.5px}
@@ -1040,6 +1044,8 @@ function syncRegionUI(){
     locOpt.textContent="目前位置（近"+locatedPos.name+"）";
   }
   sel.value=current.located?"__loc":current.name;
+  sel.classList.toggle("is-located",!!current.located);
+  sel.title=regionLabel();
   $("windLabel").textContent=(current.name==="新竹市")?"風城的風":"風速";
   document.title=regionLabel()+"天氣";
 }
