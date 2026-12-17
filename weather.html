@@ -28,8 +28,8 @@ body{
 .fit{position:fixed;inset:0;overflow:hidden}
 .wrap{
   position:absolute;left:50%;top:50%;
-  width:1280px;height:800px;padding:12px 18px 8px;
-  display:flex;flex-direction:column;gap:8px;
+  width:1360px;height:840px;padding:10px 18px 6px;
+  display:flex;flex-direction:column;gap:6px;
   transform:translate(-50%,-50%);transform-origin:center center;
   will-change:transform;
 }
@@ -232,6 +232,77 @@ footer a{color:var(--teal-d);font-weight:700}
 .wrap.is-mobile footer{font-size:10.5px;line-height:1.5}
 .wrap.is-mobile .error-box{padding:10px 12px;gap:10px}
 .wrap.is-mobile .error-box p{font-size:13px}
+/* ===== 一頁完整修復（2026-12-17 截圖實測後）=====
+   高度預算（桌機畫布 1360×840）：
+   padding 10+6、gap 6×6=36、header 38、hero 88、stats 66、
+   12小時 88、footer 18 → bottom = 840-16-36-298 = 490。
+   左下 panel：padding 20 + 標頭 32 → week 438，7 列均分每列 62。
+   右下 panel：padding 20 + tabs 36 + sub-tabs 44 + controls 50
+   + 來源行 23 → stage 317，雷達圖高 317 填滿。 */
+.wrap>*{flex:none}
+.wrap>.bottom{flex:1 1 auto;min-height:0}
+header{height:38px;flex-wrap:nowrap}
+header h1{font-size:32px;line-height:1.15}
+.clock{font-size:16px}
+.refresh{width:40px;height:40px}
+.hero{height:88px;flex-wrap:nowrap}
+.big-temp{font-size:70px}
+.cond-top{font-size:28px}
+.cond-top svg{width:34px;height:34px}
+.cond-sub{font-size:16px}
+.wind-num{font-size:44px}
+.wind-label{font-size:18px}
+.wind-sub{font-size:15px}
+.units{padding:8px 15px;font-size:14px;line-height:1.6}
+.stats{height:66px}
+.stat{padding:5px 16px 6px}
+.stat-label{font-size:14px;line-height:1.3}
+.stat-num{font-size:29px;line-height:1.2}
+.hourly-head{font-size:17px;line-height:1.3}
+.hourly{margin-top:4px!important}
+.hour{padding:4px 2px 5px}
+.hour .t{font-size:13px}
+.hour svg{width:20px;height:20px;margin:2px auto 0}
+.hour .v{font-size:17px}
+.bottom{grid-template-rows:minmax(0,1fr)}
+.panel{min-height:0;overflow:hidden;padding:10px 16px}
+.panel-head{margin-bottom:4px;flex:none}
+.panel-head h2{font-size:20px}
+.week{flex:1;min-height:0;display:grid;grid-template-rows:repeat(7,minmax(0,1fr))}
+.day{
+  grid-template-columns:104px 122px 196px minmax(150px,1fr);
+  gap:10px;padding:0;min-height:0;overflow:hidden;
+}
+.day-date{display:flex;align-items:baseline;gap:7px;font-size:16px;white-space:nowrap}
+.day-date .d{display:inline;font-size:13px}
+.day-desc{font-size:15px;white-space:nowrap}
+.day-meta{font-size:13px;line-height:1.3;white-space:nowrap}
+.day-meta b{font-size:14.5px}
+.layer-tabs{flex:none;padding:3px}
+.layer-tabs button{padding:6px 20px;font-size:15px;min-height:36px}
+.sub-tabs{flex:none;margin:6px 0}
+.seg button{min-height:32px;padding:4px 16px}
+.mini-refresh{width:34px;height:34px}
+#radarPane,#predPane{min-height:0;overflow:hidden}
+.stage{flex:1;min-height:0}
+.stage img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain}
+.map-svg{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none}
+.controls{flex:none;margin-top:6px}
+.play{width:44px;height:44px}
+.src-line{flex:none;margin-top:5px;font-size:12.5px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pred-values{flex:none}
+.pred-box{padding:6px 16px}
+.pred-box .v{font-size:30px}
+footer{flex:none;font-size:12.5px;line-height:1.45;padding-bottom:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* 手機畫布 440×900 同步套用一頁修復 */
+.wrap.is-mobile header{height:36px}
+.wrap.is-mobile .hero{height:auto;flex-wrap:wrap}
+.wrap.is-mobile .stats{height:auto}
+.wrap.is-mobile .day{grid-template-columns:52px minmax(0,1fr)}
+.wrap.is-mobile .day-date{display:block}
+.wrap.is-mobile .day-date .d{display:block}
+.wrap.is-mobile .src-line{white-space:normal}
+.wrap.is-mobile footer{white-space:normal}
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
 }
@@ -274,8 +345,7 @@ footer a{color:var(--teal-d);font-weight:700}
       <div class="wind-sub" id="windSub">-- ・ --</div>
     </div>
     <aside class="units" aria-label="單位說明">
-      <b>單位說明</b><br>
-      溫度 <span>°C</span>　濕度・降雨機率 <span>%</span><br>
+      <b>單位說明</b>　溫度 <span>°C</span>　濕度・降雨機率 <span>%</span><br>
       雨量 <span>mm</span>　風速 <span>m/s（小字 km/h）</span><br>
       紫外線・AQI <span>指數</span>　雷達迴波 <span>dBZ</span>
     </aside>
@@ -353,8 +423,7 @@ footer a{color:var(--teal-d);font-weight:700}
   </div>
 
   <footer>
-    天氣與空氣品質資料：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>（開啟頁面時即時抓取）・
-    雷達迴波：交通部中央氣象署・假日：人事行政總處 115、116 年辦公日曆表・時間皆為台灣時間
+    天氣與空氣品質：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> 即時抓取・雷達：中央氣象署・假日：人事行政總處 115、116 年辦公日曆表・台灣時間
   </footer>
 </div>
 </div>
@@ -515,8 +584,8 @@ function renderForecast(d){
       '<div class="day-date'+red+'">'+(j===0?"今天":WEEK[dt.getDay()])+
         '<span class="d">'+(dt.getMonth()+1)+"/"+dt.getDate()+'</span></div>'+
       '<div class="day-desc">'+ICONS[wd.i]+'<span>'+wd.t+'</span></div>'+
-      '<div class="day-meta">機率 <b>'+fmt(dy.precipitation_probability_max[j])+'</b> ・ 雨量 <b>'+
-        fmt(dy.precipitation_sum[j],1)+'</b><br>風速 <b>'+fmt(dy.wind_speed_10m_max[j],1)+'</b></div>'+
+      '<div class="day-meta">機率 <b>'+fmt(dy.precipitation_probability_max[j])+'</b>・雨量 <b>'+
+        fmt(dy.precipitation_sum[j],1)+'</b>・風速 <b>'+fmt(dy.wind_speed_10m_max[j],1)+'</b></div>'+
       '<div class="tempbar"><span class="lo">'+fmt(tLo)+'</span>'+
         '<span class="track"><span class="fill" style="left:'+left+'%;width:'+Math.max(3,right-left)+'%"></span></span>'+
         '<span>'+fmt(tHi)+'</span></div>'+
@@ -742,9 +811,9 @@ function fitToScreen(){
     dw=440; dh=900;
     app.classList.add("is-mobile");
   }else{
-    dw=Math.min(1440,Math.max(900,vw));
-    /* 設計高度跟著螢幕走（720–940），短螢幕少縮一點、高螢幕把圖放大 */
-    dh=Math.max(720,Math.min(940,vh));
+    /* 固定設計畫布 1360×840，內容高度預算已算好（見 CSS 修復區），
+       只等比縮放塞入 viewport，永遠一頁完整、不裁切。 */
+    dw=1360; dh=840;
     app.classList.remove("is-mobile");
   }
   var scale=Math.min(vw/dw,vh/dh);
