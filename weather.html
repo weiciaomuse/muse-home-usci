@@ -723,7 +723,7 @@ function renderChart(){
       g+='<text x="'+Math.min(dx+4,L+pw-34).toFixed(1)+'" y="'+(T-8)+'" font-size="'+fs+'" font-weight="900" fill="#5b7484">明天</text>';
     }
     if(!small||i%2===0||hh==="00"){
-      g+='<text x="'+X(i).toFixed(1)+'" y="'+(T+ph+16)+'" text-anchor="middle" font-size="'+(small?9.5:11.5)+'" font-weight="900" fill="'+(hh==="00"?"#c96a12":"#12303f")+'">'+hh+'時</text>';
+      g+='<text x="'+X(i).toFixed(1)+'" y="'+(T+ph+16)+'" text-anchor="middle" font-size="'+(small?9.5:11.5)+'" font-weight="900" fill="'+(hh==="00"?"#c96a12":"#12303f")+'">'+hh+'</text>';
     }
     if(i===0||hh==="00"){
       g+='<text x="'+X(i).toFixed(1)+'" y="'+(T+ph+32)+'" text-anchor="middle" font-size="'+(small?9:10.5)+'" font-weight="700" fill="#5b7484">'+Number(t.slice(5,7))+"/"+Number(t.slice(8,10))+'</text>';
