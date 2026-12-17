@@ -358,13 +358,17 @@ footer{flex:none;font-size:12.5px;line-height:1.45;padding-bottom:0;white-space:
 /* ===== 左下一週縮窄、空間讓給雲圖（2026-12-17 使用者截圖要求）=====
    桌機畫布內寬 1324、gap 14：左欄 1.58fr≈892 → 0.90fr≈590，
    右欄 0.74fr≈418 → 1.10fr≈720（+302px 全給圖區）。
-   一週內容靠左收緊：日期 92 + 圖示描述 102 + 機率/雨量/風速 170
-   + 溫度條約 169（軌道約 113，固定刻度 5–30 與高低溫數字保留），
-   字級不縮，只砍空白。雷達圖寬 386→570 置中 cover，
+   一週內容靠左收緊：日期 80 + 圖示描述 94 + 機率/雨量/風速 200
+   + 溫度條約 157（軌道約 103，固定刻度 5–30 與高低溫數字保留），
+   字級不縮，只砍空白。機率欄以最長字串實算：分隔改窄點「·」後
+   「機率 100·雨量 49.6·風速 9.0」約 180px、極端「雨量 123.4·風速 12.3」
+   約 197px，200px 欄寬不溢出，風速與低溫間隔至少約 12px 不黏連。
+   雷達圖寬 386→570 置中 cover，
    上下各裁約 13% 海域邊緣，台灣本島完整、線性放大約 36%；
    12 小時圖表同步利用 688px 寬圖區。手機維持原並排配置。 */
 .bottom{grid-template-columns:minmax(0,0.90fr) minmax(0,1.10fr)}
-.day{grid-template-columns:92px 102px 170px minmax(132px,1fr);gap:8px}
+.day{grid-template-columns:80px 94px 200px minmax(132px,1fr);column-gap:9px}
+.day-meta,.tempbar{font-variant-numeric:tabular-nums}
 .stage img{
   left:50%;right:auto;width:min(100%,570px);transform:translateX(-50%);
 }
@@ -689,8 +693,8 @@ function renderForecast(d){
       '<div class="day-date'+red+'">'+(j===0?"今天":WEEK[dt.getDay()])+
         '<span class="d">'+(dt.getMonth()+1)+"/"+dt.getDate()+'</span></div>'+
       '<div class="day-desc '+wd.c+'">'+ICONS[wd.i]+'<span>'+wd.t+'</span></div>'+
-      '<div class="day-meta">機率 <b>'+fmt(dy.precipitation_probability_max[j])+'</b>・雨量 <b>'+
-        fmt(dy.precipitation_sum[j],1)+'</b>・風速 <b>'+fmt(dy.wind_speed_10m_max[j],1)+'</b></div>'+
+      '<div class="day-meta">機率 <b>'+fmt(dy.precipitation_probability_max[j])+'</b>·雨量 <b>'+
+        fmt(dy.precipitation_sum[j],1)+'</b>·風速 <b>'+fmt(dy.wind_speed_10m_max[j],1)+'</b></div>'+
       '<div class="tempbar"><span class="lo">'+fmt(tLo)+'</span>'+
         '<span class="track"><span class="fill" style="left:'+left+'%;width:'+Math.max(3,right-left)+'%"></span></span>'+
         '<span>'+fmt(tHi)+'</span></div>'+
