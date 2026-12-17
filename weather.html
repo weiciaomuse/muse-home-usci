@@ -264,7 +264,10 @@ header h1{font-size:32px;line-height:1.15}
 .hour .t{font-size:13px}
 .hour svg{width:20px;height:20px;margin:2px auto 0}
 .hour .v{font-size:17px}
-.bottom{grid-template-rows:minmax(0,1fr)}
+/* 右欄收窄（左 1.58 : 右 0.74），讓圖區接近方形，
+   正方形雷達圖才能放大填滿寬度、少裁南北海域；
+   左欄變寬，一週溫度條更長。手機欄寬由 is-mobile 規則維持。 */
+.bottom{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1.58fr) minmax(0,0.74fr)}
 .panel{min-height:0;overflow:hidden;padding:10px 16px}
 .panel-head{margin-bottom:4px;flex:none}
 .panel-head h2{font-size:20px}
@@ -279,14 +282,16 @@ header h1{font-size:32px;line-height:1.15}
 .day-meta{font-size:13px;line-height:1.3;white-space:nowrap}
 .day-meta b{font-size:14.5px}
 .layer-tabs{flex:none;padding:3px}
-.layer-tabs button{padding:6px 20px;font-size:15px;min-height:36px}
+.layer-tabs button{padding:6px 14px;font-size:15px;min-height:36px}
 .sub-tabs{flex:none;margin:6px 0}
-.seg button{min-height:32px;padding:4px 16px}
+.seg button{min-height:32px;padding:4px 12px}
 .mini-refresh{width:34px;height:34px}
 #radarPane,#predPane{min-height:0;overflow:hidden}
-.stage{flex:1;min-height:0}
-.stage img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:contain}
-.map-svg{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none}
+.stage{flex:1;min-height:0;background:#dceef5;border-radius:10px}
+/* 雷達圖放大填滿圖區寬度（cover）：只裁掉上下海域邊緣，
+   台灣本島完整保留；手機圖區直式時改裁左右海域。 */
+.stage img{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;object-position:50% 50%}
+.map-svg{position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;background:#dceef5;border-radius:10px}
 .controls{flex:none;margin-top:6px}
 .play{width:44px;height:44px}
 .src-line{flex:none;margin-top:5px;font-size:12.5px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -402,8 +407,8 @@ footer{flex:none;font-size:12.5px;line-height:1.45;padding-bottom:0;white-space:
           <input type="range" id="radarSlider" min="0" max="12" step="1" value="12" aria-label="雷達圖時間軸">
           <span class="frame-time" id="radarTime">--:--</span>
         </div>
-        <p class="src-line">資料來源：交通部中央氣象署雷達合成迴波圖，每 10 分鐘一張。
-          <a href="https://www.cwa.gov.tw/V8/C/W/OBS_Radar.html" target="_blank" rel="noopener">氣象署雷達迴波頁面</a></p>
+        <p class="src-line">來源：中央氣象署雷達圖，每 10 分鐘一張。
+          <a href="https://www.cwa.gov.tw/V8/C/W/OBS_Radar.html" target="_blank" rel="noopener">氣象署雷達頁面</a></p>
       </div>
 
       <div id="predPane" hidden>
@@ -417,7 +422,7 @@ footer{flex:none;font-size:12.5px;line-height:1.45;padding-bottom:0;white-space:
           <div class="pred-box" id="predTempBox"><span class="k">新竹市溫度</span><span class="v" id="predTemp">--</span></div>
           <div class="pred-box" id="predRainBox"><span class="k">6 小時雨量</span><span class="v" id="predRain">--</span></div>
         </div>
-        <p class="src-line">未來 7 天、每 6 小時一步；地圖固定顯示，數值為新竹市預報（Open-Meteo，約 30 公里解析度）。</p>
+        <p class="src-line">未來 7 天・每 6 小時一步，地圖固定；新竹市預報（Open-Meteo，約 30km）。</p>
       </div>
     </section>
   </div>
@@ -637,7 +642,10 @@ $("mapStage").innerHTML=
 '<svg class="map-svg" viewBox="0 0 300 400" role="img" aria-label="台灣地圖，新竹市位置標示於西北部">'+
 '<defs><linearGradient id="land" x1="0" y1="0" x2="0" y2="1">'+
 '<stop offset="0" stop-color="#bfe0d8"/><stop offset="1" stop-color="#8fc7b4"/></linearGradient></defs>'+
-'<rect x="0" y="0" width="300" height="400" rx="12" fill="#dceef5"/>'+
+'<rect x="-170" y="0" width="640" height="400" fill="#dceef5"/>'+
+'<g stroke="#c3dcea" stroke-width="1">'+
+'<path d="M-120 0V400M-60 0V400M0 0V400M60 0V400M120 0V400M180 0V400M240 0V400M300 0V400M360 0V400M420 0V400"/>'+
+'<path d="M-170 50H470M-170 100H470M-170 150H470M-170 200H470M-170 250H470M-170 300H470M-170 350H470"/></g>'+
 '<path d="M168 14 L210 30 L232 58 L226 88 L240 128 L232 176 L242 222 L228 276 L202 330 L172 380 L158 388 L150 344 L128 298 L102 254 L80 212 L64 168 L62 126 L82 84 L112 46 L140 24 Z" '+
 'fill="url(#land)" stroke="#5f9c86" stroke-width="2.5" stroke-linejoin="round"/>'+
 '<path d="M150 40 L196 120 L210 220 L178 330" fill="none" stroke="#7db49e" stroke-width="10" stroke-linecap="round" opacity=".45"/>'+
@@ -815,6 +823,18 @@ function fitToScreen(){
        只等比縮放塞入 viewport，永遠一頁完整、不裁切。 */
     dw=1360; dh=840;
     app.classList.remove("is-mobile");
+  }
+  /* 預測地圖填滿圖區：桌機加寬海域 viewBox 讓地圖背景滿版、
+     台灣南北完整；手機直式圖區用 slice 放大、只裁左右海域。 */
+  var map=document.querySelector(".map-svg");
+  if(map){
+    if(vw<=760){
+      map.setAttribute("viewBox","0 0 300 400");
+      map.setAttribute("preserveAspectRatio","xMidYMid slice");
+    }else{
+      map.setAttribute("viewBox","-115 0 530 400");
+      map.setAttribute("preserveAspectRatio","xMidYMid meet");
+    }
   }
   var scale=Math.min(vw/dw,vh/dh);
   app.style.width=dw+"px";
