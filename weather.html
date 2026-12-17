@@ -119,11 +119,6 @@ header h1{font-size:clamp(26px,3.4vw,38px);font-weight:900;letter-spacing:.02em}
   min-height:38px;transition:background .15s,color .15s;
 }
 .layer-tabs button[aria-selected="true"]{background:var(--teal);color:#fff}
-.sub-tabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
-.seg{display:flex;background:var(--card2);border-radius:99px;padding:3px}
-.seg button{padding:5px 16px;border-radius:99px;font-weight:800;font-size:14.5px;color:var(--muted);min-height:34px}
-.seg button[aria-pressed="true"]{background:var(--teal);color:#fff}
-.sub-tabs .spacer{flex:1}
 .mini-refresh{
   width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:#fff;
   display:grid;place-items:center;color:var(--teal-d);
@@ -217,8 +212,6 @@ footer a{color:var(--teal-d);font-weight:700}
 .wrap.is-mobile .track{min-width:26px;height:7px}
 .wrap.is-mobile .layer-tabs{padding:3px}
 .wrap.is-mobile .layer-tabs button{padding:5px 4px;font-size:12.5px;min-height:32px;flex:1;white-space:nowrap}
-.wrap.is-mobile .sub-tabs{gap:5px;margin:6px 0;flex-wrap:nowrap}
-.wrap.is-mobile .seg button{padding:4px 8px;font-size:11.5px;min-height:29px;white-space:nowrap}
 .wrap.is-mobile .mini-refresh{width:31px;height:31px;flex:none}
 .wrap.is-mobile .controls{gap:7px;margin-top:6px}
 .wrap.is-mobile .play{width:38px;height:38px}
@@ -237,8 +230,8 @@ footer a{color:var(--teal-d);font-weight:700}
    padding 10+6、gap 6×6=36、header 38、hero 88、stats 66、
    12小時 88、footer 18 → bottom = 840-16-36-298 = 490。
    左下 panel：padding 20 + 標頭 32 → week 438，7 列均分每列 62。
-   右下 panel：padding 20 + tabs 36 + sub-tabs 44 + controls 50
-   + 來源行 23 → stage 317，雷達圖高 317 填滿。 */
+   右下 panel：padding 20 + tabs 42 + stage 間距 8 + controls 50
+   + 來源行 23 → stage 約 347（移除範圍/地形切換列後 +36），雷達圖填滿。 */
 .wrap>*{flex:none}
 .wrap>.bottom{flex:1 1 auto;min-height:0}
 header{height:38px;flex-wrap:nowrap}
@@ -283,10 +276,9 @@ header h1{font-size:32px;line-height:1.15}
 .day-meta b{font-size:14.5px}
 .layer-tabs{flex:none;padding:3px}
 .layer-tabs button{padding:6px 14px;font-size:15px;min-height:36px}
-.sub-tabs{flex:none;margin:6px 0}
-.seg button{min-height:32px;padding:4px 12px}
 .mini-refresh{width:34px;height:34px}
 #radarPane,#predPane{min-height:0;overflow:hidden}
+#radarStage{margin-top:8px}
 .stage{flex:1;min-height:0;background:#dceef5;border-radius:10px}
 /* 雷達圖放大填滿圖區寬度（cover）：只裁掉上下海域邊緣，
    台灣本島完整保留；手機圖區直式時改裁左右海域。 */
@@ -296,8 +288,8 @@ header h1{font-size:32px;line-height:1.15}
 .play{width:44px;height:44px}
 .src-line{flex:none;margin-top:5px;font-size:12.5px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pred-values{flex:none}
-.pred-box{padding:6px 16px}
-.pred-box .v{font-size:30px}
+.pred-box{padding:4px 16px}
+.pred-box .v{font-size:26px}
 footer{flex:none;font-size:12.5px;line-height:1.45;padding-bottom:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* 手機畫布 440×900 同步套用一頁修復 */
 .wrap.is-mobile header{height:36px}
@@ -387,25 +379,14 @@ footer{flex:none;font-size:12.5px;line-height:1.45;padding-bottom:0;white-space:
       </div>
 
       <div id="radarPane">
-        <div class="sub-tabs">
-          <div class="seg" role="group" aria-label="雷達範圍">
-            <button type="button" data-range="TW_" aria-pressed="true">臺灣鄰近</button>
-            <button type="button" data-range="" aria-pressed="false">廣域</button>
-          </div>
-          <div class="seg" role="group" aria-label="雷達圖型">
-            <button type="button" data-type="CV2" aria-pressed="true">平面</button>
-            <button type="button" data-type="CV1" aria-pressed="false">地形</button>
-          </div>
-          <span class="spacer"></span>
-          <button class="mini-refresh" id="radarRefresh" type="button" aria-label="重新載入雷達圖" title="重新載入雷達圖">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-          </button>
-        </div>
         <div class="stage" id="radarStage"><p class="stage-msg">雷達圖載入中…</p></div>
         <div class="controls">
           <button class="play" id="radarPlay" type="button" aria-label="播放雷達動畫"></button>
           <input type="range" id="radarSlider" min="0" max="12" step="1" value="12" aria-label="雷達圖時間軸">
           <span class="frame-time" id="radarTime">--:--</span>
+          <button class="mini-refresh" id="radarRefresh" type="button" aria-label="重新載入雷達圖" title="重新載入雷達圖">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          </button>
         </div>
         <p class="src-line">來源：中央氣象署雷達圖，每 10 分鐘一張。
           <a href="https://www.cwa.gov.tw/V8/C/W/OBS_Radar.html" target="_blank" rel="noopener">氣象署雷達頁面</a></p>
@@ -692,10 +673,11 @@ $("predPlay").addEventListener("click",function(){
   },700);
 });
 
-var radarRange="TW_", radarType="CV2", radarFrames=[], radarIdx=0, radarSeq=0;
+/* 雷達固定使用臺灣鄰近＋地形產品（CV1_TW_1000），不提供範圍/圖型切換 */
+var radarFrames=[], radarIdx=0, radarSeq=0;
 function radarUrl(t){
   var stamp=t.getFullYear()+pad(t.getMonth()+1)+pad(t.getDate())+pad(t.getHours())+pad(t.getMinutes());
-  return "https://www.cwa.gov.tw/Data/radar/"+radarType+"_"+radarRange+"1000_"+stamp+".png";
+  return "https://www.cwa.gov.tw/Data/radar/CV1_TW_1000_"+stamp+".png";
 }
 function probeImage(url){
   return new Promise(function(resolve){
@@ -774,23 +756,6 @@ $("radarPlay").addEventListener("click",function(){
   },550);
 });
 $("radarRefresh").addEventListener("click",loadRadar);
-document.querySelectorAll("[data-range]").forEach(function(btn){
-  btn.addEventListener("click",function(){
-    radarRange=btn.dataset.range;
-    document.querySelectorAll("[data-range]").forEach(function(b){
-      b.setAttribute("aria-pressed",b===btn?"true":"false")});
-    loadRadar();
-  });
-});
-document.querySelectorAll("[data-type]").forEach(function(btn){
-  btn.addEventListener("click",function(){
-    radarType=btn.dataset.type;
-    document.querySelectorAll("[data-type]").forEach(function(b){
-      b.setAttribute("aria-pressed",b===btn?"true":"false")});
-    loadRadar();
-  });
-});
-
 document.querySelectorAll("[data-layer]").forEach(function(btn){
   btn.addEventListener("click",function(){
     layer=btn.dataset.layer;
