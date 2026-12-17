@@ -435,6 +435,17 @@ footer{flex:none;font-size:12.5px;line-height:1.45;padding-bottom:0;white-space:
 .wx-snow .p-snow{stroke:#1499c2;stroke-width:2.7}
 .wx-freezing .p-cloud{stroke:#5b7f9e;fill:#dcecf5}
 .wx-freezing .p-rain{stroke:#2fa8cf;stroke-width:2.6}
+/* 72小時區塊依時段漸變：深夜深藍、清晨白天淺藍、午後暖黃；
+   背景由 JS 依時刻連續插值，相鄰格子銜接成一條漸變帶。
+   下雨符號（雨線）在72小時區塊一律同一種藍色，只以粗細分強弱。 */
+.hour{border-left-color:rgba(90,110,140,.28)}
+.hour .p-rain{stroke:#1f8fe0}
+.hour.tod-night{color:#eef3ff}
+.hour.tod-night .t{color:#b9c8e8}
+.hour.tod-night .t .md{color:#ffb25e}
+.hour.tod-night .p-cloud{fill:#c7d3e8}
+.hour.tod-day{color:#17324a}
+.hour.tod-day .t{color:#4c6478}
 </style>
 </head>
 <body>
@@ -685,6 +696,26 @@ function hourIndex(times){
   return 0;
 }
 
+/* 一天24小時的底色：01/04/19/22深夜、07/10清晨白天、13/16午後，
+   其餘時刻在相鄰色標間連續插值，格子左右緣取±1.5小時的顏色，
+   整列形成不中斷的漸變。 */
+var TOD_STOPS=[
+  [0,[23,35,63]],[4,[29,44,78]],[5.5,[58,74,112]],[7,[246,201,155]],
+  [8.5,[196,226,243]],[10,[191,227,245]],[13,[255,233,168]],
+  [16,[255,217,160]],[17.5,[240,165,110]],[19,[91,95,143]],
+  [20.5,[44,56,96]],[22,[27,39,71]],[24,[23,35,63]]
+];
+function todColor(hour){
+  var h=((hour%24)+24)%24;
+  for(var s=1;s<TOD_STOPS.length;s++){
+    if(h<=TOD_STOPS[s][0]){
+      var a=TOD_STOPS[s-1],b=TOD_STOPS[s],f=(h-a[0])/(b[0]-a[0]);
+      var c=a[1].map(function(v,i){return Math.round(v+(b[1][i]-v)*f)});
+      return "rgb("+c.join(",")+")";
+    }
+  }
+  return "rgb(23,35,63)";
+}
 function renderForecast(d){
   var c=d.current, h=d.hourly, dy=d.daily;
   var desc=describe(c.weather_code,c.is_day);
@@ -712,7 +743,10 @@ function renderForecast(d){
     var dd=describe(h.weather_code[i],h.is_day?h.is_day[i]:1);
     var dateI=h.time[i].slice(0,10), isNewDay=dateI!==prevDate; prevDate=dateI;
     var md=Number(h.time[i].slice(5,7))+"/"+Number(h.time[i].slice(8,10));
-    html+='<div class="hour '+dd.c+(isNewDay?" newday":"")+'" title="'+md+" "+h.time[i].slice(11,13)+'時・'+dd.t+'"><div class="t">'+
+    var hourNum=Number(h.time[i].slice(11,13));
+    var tod=(hourNum>=19||hourNum<=5)?" tod-night":" tod-day";
+    var bg="background:linear-gradient(90deg,"+todColor(hourNum-1.5)+","+todColor(hourNum)+" 50%,"+todColor(hourNum+1.5)+")";
+    html+='<div class="hour '+dd.c+tod+(isNewDay?" newday":"")+'" style="'+bg+'" title="'+md+" "+h.time[i].slice(11,13)+'時・'+dd.t+'"><div class="t">'+
       (isNewDay?'<span class="md">'+md+'</span> ':"")+h.time[i].slice(11,13)+'時</div>'+
       ICONS[dd.i]+'<div class="v">'+fmt(h.temperature_2m[i])+'</div></div>';
   }
