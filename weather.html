@@ -300,6 +300,35 @@ footer{flex:none;font-size:12.5px;line-height:1.45;padding-bottom:0;white-space:
 .wrap.is-mobile .day-date .d{display:block}
 .wrap.is-mobile .src-line{white-space:normal}
 .wrap.is-mobile footer{white-space:normal}
+
+/* ===== 六項細節移入 hero 空白區（2026-12-17 使用者截圖要求）=====
+   桌機：風城的風與單位說明之間約 390px 空白，放 3 欄×2 列緊湊六項，
+   hero 高度不變；取消原六項整列，省 66+gap6=72px 全給下方：
+   bottom 490→562，雷達 stage 約 347→419（+72），一週每列 62→73。
+   手機：六項改 6 欄單列小字塞在 hero 下方（單位說明之上），
+   比原整列矮，省下的高度同樣給雲圖。 */
+.hero{gap:14px}
+.stats{
+  height:auto;flex:0 1 400px;min-width:0;align-self:center;
+  grid-template-columns:106px 140px 112px;gap:5px 8px;
+  padding:7px 12px;border-radius:var(--radius);
+}
+.stat{padding:1px 2px;border-left:0;display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.stat-label{font-size:13px;line-height:1.25}
+.stat-label svg{width:15px;height:15px;align-self:center}
+.stat-num{font-size:21px;line-height:1.2}
+.stat-num small{font-size:12.5px;margin-left:4px}
+.wrap.is-mobile .stats{
+  order:3;width:100%;flex:none;max-width:none;
+  grid-template-columns:repeat(6,1fr);gap:2px;padding:4px 6px;
+}
+.wrap.is-mobile .stat{flex-direction:column;align-items:center;gap:0;padding:1px 0;text-align:center}
+.wrap.is-mobile .stat-label{font-size:11px;gap:2px}
+.wrap.is-mobile .stat-label svg{width:12px;height:12px}
+.wrap.is-mobile .stat-num{font-size:16px;line-height:1.2}
+.wrap.is-mobile .stat-num small{font-size:10px;margin-left:0;display:block;line-height:1.15}
+.wrap.is-mobile .units{order:4;padding:5px 10px;font-size:11.5px;line-height:1.45}
+.wrap.is-mobile .hero{gap:8px}
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
 }
@@ -341,14 +370,7 @@ footer{flex:none;font-size:12.5px;line-height:1.45;padding-bottom:0;white-space:
       <div class="wind-num" id="windNum">--</div>
       <div class="wind-sub" id="windSub">-- ・ --</div>
     </div>
-    <aside class="units" aria-label="單位說明">
-      <b>單位說明</b>　溫度 <span>°C</span>　濕度・降雨機率 <span>%</span><br>
-      雨量 <span>mm</span>　風速 <span>m/s（小字 km/h）</span><br>
-      紫外線・AQI <span>指數</span>　雷達迴波 <span>dBZ</span>
-    </aside>
-  </section>
-
-  <section class="stats" aria-label="今日細項">
+<section class="stats" aria-label="今日細項">
     <div class="stat"><div class="stat-label" data-icon="drop">濕度</div><div class="stat-num" id="stHumidity">--</div></div>
     <div class="stat"><div class="stat-label" data-icon="umbrella">降雨</div><div class="stat-num" id="stRain">--</div></div>
     <div class="stat"><div class="stat-label" data-icon="sun">紫外線</div><div class="stat-num" id="stUv">--</div></div>
@@ -356,6 +378,13 @@ footer{flex:none;font-size:12.5px;line-height:1.45;padding-bottom:0;white-space:
     <div class="stat"><div class="stat-label" data-icon="sunrise">日出</div><div class="stat-num" id="stSunrise">--:--</div></div>
     <div class="stat"><div class="stat-label" data-icon="sunset">日落</div><div class="stat-num" id="stSunset">--:--</div></div>
   </section>
+    <aside class="units" aria-label="單位說明">
+      <b>單位說明</b>　溫度 <span>°C</span>　濕度・降雨機率 <span>%</span><br>
+      雨量 <span>mm</span>　風速 <span>m/s（小字 km/h）</span><br>
+      紫外線・AQI <span>指數</span>　雷達迴波 <span>dBZ</span>
+    </aside>
+  </section>
+
 
   <section aria-label="未來 12 小時">
     <div class="hourly-head">未來 12 小時</div>
