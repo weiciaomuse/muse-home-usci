@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<meta name="description" content="新竹市即時天氣、未來 12 小時與一週預報、中央氣象署雷達迴波、溫度與降雨預測圖表。">
+<meta name="description" content="新竹市即時天氣、未來 72 小時與一週預報、中央氣象署雷達迴波、溫度與降雨預測圖表。">
 <title>新竹天氣</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -248,7 +248,7 @@ footer a{color:var(--teal-d);font-weight:700}
 /* ===== 一頁完整修復（2026-12-17 截圖實測後）=====
    高度預算（桌機畫布 1360×840）：
    padding 10+6、gap 6×6=36、header 38、hero 88、stats 66、
-   12小時 88、footer 18 → bottom = 840-16-36-298 = 490。
+   72小時列 88、footer 18 → bottom = 840-16-36-298 = 490。
    左下 panel：padding 20 + 標頭 32 → week 438，7 列均分每列 62。
    右下 panel：padding 20 + tabs 42 + stage 間距 8 + controls 50
    + 來源行 23 → stage 約 347（移除範圍/地形切換列後 +36），雷達圖填滿。 */
@@ -377,7 +377,7 @@ footer{flex:none;font-size:12.5px;line-height:1.45;padding-bottom:0;white-space:
    約 197px，200px 欄寬不溢出，風速與低溫間隔至少約 12px 不黏連。
    雷達圖寬 386→570 置中 cover，
    上下各裁約 13% 海域邊緣，台灣本島完整、線性放大約 36%；
-   12 小時圖表同步利用 688px 寬圖區。手機維持原並排配置。 */
+   72 小時圖表同步利用 688px 寬圖區。手機維持原並排配置。 */
 .bottom{grid-template-columns:minmax(0,0.90fr) minmax(0,1.10fr)}
 .day{grid-template-columns:80px 94px 200px minmax(132px,1fr);column-gap:9px}
 .day-meta,.tempbar{font-variant-numeric:tabular-nums}
@@ -388,7 +388,25 @@ footer{flex:none;font-size:12.5px;line-height:1.45;padding-bottom:0;white-space:
   *{animation:none!important;transition:none!important}
 }
 
-/* 天氣圖示顏色：依狀況分辨，12小時/一週/目前共用 */
+/* ===== 未來72小時列：每3小時一格共24格，一列看完、高度不變 ===== */
+.hourly{grid-template-columns:repeat(24,1fr)}
+.hourly-note{margin-left:8px;font-size:12.5px;font-weight:700;color:var(--muted)}
+.hour{padding:4px 0 5px}
+.hour.newday{border-left:2px solid #9db8c9}
+.hour .t{font-size:11.5px;white-space:nowrap}
+.hour .t .md{color:#c96a12;font-weight:900}
+.hour.newday .t{font-size:10px}
+.wrap.is-mobile .hour .t .md{display:none}
+.hour svg{width:19px;height:19px}
+.hour .v{font-size:15.5px}
+.wrap.is-mobile .hourly{grid-template-columns:repeat(24,1fr)}
+.wrap.is-mobile .hour{padding:4px 0 5px}
+.wrap.is-mobile .hour .t{font-size:8px;visibility:hidden}
+.wrap.is-mobile .hour:nth-child(4n+1) .t,.wrap.is-mobile .hour.newday .t{visibility:visible}
+.wrap.is-mobile .hour svg{width:13px;height:13px;margin-top:1px}
+.wrap.is-mobile .hour .v{font-size:10px}
+.wrap.is-mobile .hourly-note{font-size:10.5px;margin-left:5px}
+/* 天氣圖示顏色：依狀況分辨，72小時/一週/目前共用 */
 .wx-sun .p-sun{stroke:#dd7a00}.wx-sun .p-fill{fill:#ffd166}
 .wx-moon .p-moon{stroke:#3b4a8f}.wx-moon .p-fill{fill:#dbe2ff}
 .wx-partly .p-sun{stroke:#e89b0c}.wx-partly .p-fill{fill:#ffe29a}
@@ -477,8 +495,8 @@ footer{flex:none;font-size:12.5px;line-height:1.45;padding-bottom:0;white-space:
   </section>
 
 
-  <section aria-label="未來 12 小時">
-    <div class="hourly-head">未來 12 小時</div>
+  <section aria-label="未來 72 小時">
+    <div class="hourly-head">未來 72 小時<span class="hourly-note">每 3 小時</span></div>
     <div class="hourly" id="hourly" style="margin-top:6px"></div>
   </section>
 
@@ -519,7 +537,7 @@ footer{flex:none;font-size:12.5px;line-height:1.45;padding-bottom:0;white-space:
           <div class="chart-readout" id="chartReadout">載入中…</div>
         </div>
         <div class="stage" id="chartStage"><p class="stage-msg">圖表載入中…</p></div>
-        <p class="src-line" id="chartSrc">未來 12 小時・預報（Open-Meteo）。</p>
+        <p class="src-line" id="chartSrc">未來 72 小時・預報（Open-Meteo）。</p>
       </div>
 
       <div id="windyPane" hidden>
@@ -691,11 +709,14 @@ function renderForecast(d){
   $("stSunrise").textContent=dy.sunrise[0].slice(11,16);
   $("stSunset").textContent=dy.sunset[0].slice(11,16);
 
-  var html="";
-  for(var k=1;k<=12;k++){
+  var html="", prevDate=h.time[hi].slice(0,10);
+  for(var k=1;k<=72;k+=3){
     var i=hi+k; if(i>=h.time.length)break;
     var dd=describe(h.weather_code[i],h.is_day?h.is_day[i]:1);
-    html+='<div class="hour '+dd.c+'" title="'+dd.t+'"><div class="t">'+h.time[i].slice(11,13)+'時</div>'+
+    var dateI=h.time[i].slice(0,10), isNewDay=dateI!==prevDate; prevDate=dateI;
+    var md=Number(h.time[i].slice(5,7))+"/"+Number(h.time[i].slice(8,10));
+    html+='<div class="hour '+dd.c+(isNewDay?" newday":"")+'" title="'+md+" "+h.time[i].slice(11,13)+'時・'+dd.t+'"><div class="t">'+
+      (isNewDay?'<span class="md">'+md+'</span> ':"")+h.time[i].slice(11,13)+'時</div>'+
       ICONS[dd.i]+'<div class="v">'+fmt(h.temperature_2m[i])+'</div></div>';
   }
   $("hourly").innerHTML=html;
@@ -727,12 +748,12 @@ function renderForecast(d){
   }
   $("week").innerHTML=w;
 
-  /* 圖表資料：未來 12 小時（下一整點起 12 個整點，與上方 12 小時列一致） */
+  /* 圖表資料：未來 72 小時（下一整點起 72 個整點，與上方 72 小時列一致） */
   chartData={
-    times:h.time.slice(hi+1,hi+13),
-    temp:h.temperature_2m.slice(hi+1,hi+13),
-    precip:h.precipitation.slice(hi+1,hi+13),
-    prob:(h.precipitation_probability||[]).slice(hi+1,hi+13)
+    times:h.time.slice(hi+1,hi+73),
+    temp:h.temperature_2m.slice(hi+1,hi+73),
+    precip:h.precipitation.slice(hi+1,hi+73),
+    prob:(h.precipitation_probability||[]).slice(hi+1,hi+73)
   };
   renderChart();
 }
@@ -778,15 +799,15 @@ function setPlayBtn(btn,playing,label){
 setPlayBtn($("radarPlay"),false,"雷達動畫");
 
 
-/* ===== 溫度/降雨預測圖表（純 SVG，取代原預測地圖）=====
-   資料：Open-Meteo hourly，未來 12 小時（下一整點起 12 點）。
-   溫度：每小時折線＋每點溫度、最高/最低強調；降雨：每小時雨量長條
-   ＋降雨機率折線（右軸）。跨午夜以分隔線＋日期標示。
-   滑鼠移過或觸控拖移顯示該時刻數值（上方 readout＋十字線）。 */
+/* ===== 溫度/降雨預測圖表（純 SVG）=====
+   資料：Open-Meteo hourly，未來 72 小時（下一整點起 72 點）。
+   溫度：每小時折線（72點）、時刻每6小時一標、最高/最低強調；
+   降雨：每3小時雨量長條（24根）＋機率折線（3小時最大值，右軸）。
+   跨午夜以分隔線＋日期標示。滑過/觸控顯示該時刻數值。 */
 function renderChart(){
   var stage=$("chartStage");
   if(!stage||(layer!=="temp"&&layer!=="rain"))return;
-  if(!chartData||chartData.temp.length<12){
+  if(!chartData||chartData.temp.length<72){
     $("chartReadout").textContent="資料暫時抓不到";
     stage.innerHTML='<p class="stage-msg">圖表資料暫時抓不到，請按上方重新載入。</p>';
     return;
@@ -796,27 +817,45 @@ function renderChart(){
   lastChartW=W; lastChartH=H;
   var small=W<260;
   var isTemp=layer==="temp";
+  /* 降雨聚合：24 個 3 小時區間 */
+  var bins=[];
+  if(!isTemp){
+    for(var b=0;b<24;b++){
+      var sum=0,pmax=null;
+      for(var j=0;j<3;j++){
+        sum+=chartData.precip[b*3+j]||0;
+        var pv=chartData.prob[b*3+j];
+        if(pv!=null&&(pmax==null||pv>pmax))pmax=pv;
+      }
+      bins.push({t:chartData.times[b*3],end:chartData.times[b*3+2],rain:sum,prob:pmax});
+    }
+  }
+  var N=isTemp?72:24;
+  var axisTimes=isTemp?chartData.times:bins.map(function(x){return x.t});
   var L=small?26:36, R=isTemp?(small?8:12):(small?26:34), T=small?22:26, B=small?40:44;
   var pw=W-L-R, ph=H-T-B;
-  var N=12;
   function X(i){return L+pw*(i+0.5)/N}
   var fs=small?9.5:11;
   var g="";
+  var prevDate=axisTimes[0].slice(0,10), dayCount=0;
   for(var i=0;i<N;i++){
-    var t=chartData.times[i], hh=t.slice(11,13);
-    if(hh==="00"&&i>0){
+    var t=axisTimes[i], hh=t.slice(11,13), dateI=t.slice(0,10);
+    var isNewDay=dateI!==prevDate;
+    if(isNewDay){
+      dayCount++; prevDate=dateI;
       var dx=L+pw*i/N;
       g+='<line x1="'+dx.toFixed(1)+'" y1="'+T+'" x2="'+dx.toFixed(1)+'" y2="'+(T+ph)+'" stroke="#9db8c9" stroke-width="1.4" stroke-dasharray="5 3"/>';
-      g+='<text x="'+Math.min(dx+4,L+pw-34).toFixed(1)+'" y="'+(T-8)+'" font-size="'+fs+'" font-weight="900" fill="#5b7484">明天</text>';
+      g+='<text x="'+Math.min(dx+4,L+pw-52).toFixed(1)+'" y="'+(T-8)+'" font-size="'+fs+'" font-weight="900" fill="#5b7484">'+(dayCount===1?"明天":dayCount===2?"後天":"")+" "+Number(t.slice(5,7))+"/"+Number(t.slice(8,10))+'</text>';
     }
-    if(!small||i%2===0||hh==="00"){
-      g+='<text x="'+X(i).toFixed(1)+'" y="'+(T+ph+16)+'" text-anchor="middle" font-size="'+(small?9.5:11.5)+'" font-weight="900" fill="'+(hh==="00"?"#c96a12":"#12303f")+'">'+hh+'</text>';
+    var labelEvery=isTemp?6:2;
+    if(i%labelEvery===0||isNewDay){
+      g+='<text x="'+X(i).toFixed(1)+'" y="'+(T+ph+16)+'" text-anchor="middle" font-size="'+(small?9.5:11.5)+'" font-weight="900" fill="'+(isNewDay?"#c96a12":"#12303f")+'">'+hh+'</text>';
     }
-    if(i===0||hh==="00"){
+    if(i===0||isNewDay){
       g+='<text x="'+X(i).toFixed(1)+'" y="'+(T+ph+32)+'" text-anchor="middle" font-size="'+(small?9:10.5)+'" font-weight="700" fill="#5b7484">'+Number(t.slice(5,7))+"/"+Number(t.slice(8,10))+'</text>';
     }
   }
-  var geom={type:layer,L:L,pw:pw,T:T,ph:ph,W:W,H:H};
+  var geom={type:layer,L:L,pw:pw,T:T,ph:ph,W:W,H:H,N:N,bins:bins};
   if(isTemp){
     var temps=chartData.temp.filter(function(v){return v!=null});
     var mn=Math.min.apply(null,temps),mx=Math.max.apply(null,temps);
@@ -837,33 +876,33 @@ function renderChart(){
     }
     var area="M"+X(0).toFixed(1)+","+(T+ph)+" L"+pts.trim().split(" ").join(" L")+" L"+X(N-1).toFixed(1)+","+(T+ph)+" Z";
     g+='<path d="'+area+'" fill="rgba(221,107,53,.13)"/>';
-    g+='<polyline points="'+pts+'" fill="none" stroke="#dd6b35" stroke-width="'+(small?2.2:3)+'" stroke-linejoin="round" stroke-linecap="round"/>';
+    g+='<polyline points="'+pts+'" fill="none" stroke="#dd6b35" stroke-width="'+(small?2:2.6)+'" stroke-linejoin="round" stroke-linecap="round"/>';
     var iHi=chartData.temp.indexOf(mx), iLo=chartData.temp.indexOf(mn);
     for(var qi=0;qi<N;qi++){
       var v=chartData.temp[qi]; if(v==null)continue;
       var isHi=qi===iHi, isLo=qi===iLo;
+      if(!isHi&&!isLo&&qi%6!==0)continue;
       var cx=X(qi), cy=YT(v);
       var lx=Math.max(L+10,Math.min(L+pw-10,cx));
       var ly=cy-10<T+10?cy+18:cy-10;
       if(isLo&&cy+18<=T+ph-2)ly=cy+18;
-      g+='<circle cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="'+((isHi||isLo)?(small?4:5):(small?2.4:3))+
+      g+='<circle cx="'+cx.toFixed(1)+'" cy="'+cy.toFixed(1)+'" r="'+((isHi||isLo)?(small?4:5):(small?2.2:2.8))+
          '" fill="'+(isHi?"#c2410c":isLo?"#0e7c86":"#dd6b35")+'" stroke="#fff" stroke-width="1.5"/>';
-      g+='<text x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" text-anchor="middle" font-size="'+((isHi||isLo)?(small?11:13):(small?9.5:11.5))+
+      g+='<text x="'+lx.toFixed(1)+'" y="'+ly.toFixed(1)+'" text-anchor="middle" font-size="'+((isHi||isLo)?(small?11:13):(small?9.5:11))+
          '" font-weight="900" fill="'+(isHi?"#c2410c":isLo?"#0a5f68":"#7a3b14")+'">'+fmt(v)+'</text>';
     }
     $("chartLegend").innerHTML='<span><span class="sw" style="background:#dd6b35"></span>每小時溫度</span>'+
-      '<span><span class="dot" style="background:#c2410c"></span>12 小時最高</span>'+
-      '<span><span class="dot" style="background:#0e7c86"></span>12 小時最低</span>';
-    chartSummary="12 小時最高 "+fmt(mx,1)+"（"+chartData.times[iHi].slice(11,13)+"時）・最低 "+
-      fmt(mn,1)+"（"+chartData.times[iLo].slice(11,13)+"時）";
-    $("chartSrc").textContent="未來 12 小時・每小時溫度，"+regionLabel()+"預報（Open-Meteo）。";
+      '<span><span class="dot" style="background:#c2410c"></span>72 小時最高</span>'+
+      '<span><span class="dot" style="background:#0e7c86"></span>72 小時最低</span>';
+    function mdh(idx){var tt=chartData.times[idx];return Number(tt.slice(5,7))+"/"+Number(tt.slice(8,10))+" "+tt.slice(11,13)+"時"}
+    chartSummary="72 小時最高 "+fmt(mx,1)+"（"+mdh(iHi)+"）・最低 "+fmt(mn,1)+"（"+mdh(iLo)+"）";
+    $("chartSrc").textContent="未來 72 小時・每小時溫度，"+regionLabel()+"預報（Open-Meteo）。";
   }else{
     var maxBar=0,total=0,iMax=0;
     for(var bi=0;bi<N;bi++){
-      var bv=chartData.precip[bi]||0;
-      total+=bv; if(bv>maxBar){maxBar=bv;iMax=bi}
+      total+=bins[bi].rain; if(bins[bi].rain>maxBar){maxBar=bins[bi].rain;iMax=bi}
     }
-    var steps=[2,5,10,15,20,30,40,50,60,80,100],yMax=steps[steps.length-1];
+    var steps=[2,5,10,15,20,30,40,50,60,80,100,150],yMax=steps[steps.length-1];
     for(var si=0;si<steps.length;si++){if(steps[si]>=Math.max(5,maxBar*1.2)){yMax=steps[si];break}}
     function YR(v){return T+ph*(1-v/yMax)}
     function YP(v){return T+ph*(1-v/100)}
@@ -878,14 +917,14 @@ function renderChart(){
     g+='<text x="'+(L+pw+5)+'" y="'+(T-8)+'" font-size="'+fs+'" font-weight="900" fill="#c96a12">%</text>';
     var bw=pw/N;
     for(var bb=0;bb<N;bb++){
-      var sum=chartData.precip[bb]||0;
+      var sum=bins[bb].rain;
       var bh=ph*sum/yMax;
       var bx=X(bb)-bw*0.31;
       if(sum>0){
         var intensity=Math.min(1,0.4+sum/Math.max(1,maxBar)*0.6);
         g+='<rect x="'+bx.toFixed(1)+'" y="'+(T+ph-Math.max(2,bh)).toFixed(1)+'" width="'+(bw*0.62).toFixed(1)+
            '" height="'+Math.max(2,bh).toFixed(1)+'" rx="3" fill="rgba(14,124,134,'+intensity.toFixed(2)+')"/>';
-        g+='<text x="'+X(bb).toFixed(1)+'" y="'+Math.max(T+11,T+ph-bh-5).toFixed(1)+'" text-anchor="middle" font-size="'+(small?9:11)+
+        g+='<text x="'+X(bb).toFixed(1)+'" y="'+Math.max(T+11,T+ph-bh-5).toFixed(1)+'" text-anchor="middle" font-size="'+(small?8.5:10.5)+
            '" font-weight="900" fill="#0a5f68">'+fmt(sum,1)+'</text>';
       }else{
         g+='<rect x="'+bx.toFixed(1)+'" y="'+(T+ph-2)+'" width="'+(bw*0.62).toFixed(1)+'" height="2" fill="#c9dbe6"/>';
@@ -893,27 +932,28 @@ function renderChart(){
     }
     var ppts="";
     for(var pb=0;pb<N;pb++){
-      if(chartData.prob[pb]==null)continue;
-      ppts+=X(pb).toFixed(1)+","+YP(chartData.prob[pb]).toFixed(1)+" ";
+      if(bins[pb].prob==null)continue;
+      ppts+=X(pb).toFixed(1)+","+YP(bins[pb].prob).toFixed(1)+" ";
     }
     if(ppts){
       g+='<polyline points="'+ppts+'" fill="none" stroke="#c96a12" stroke-width="'+(small?2.2:3)+'" stroke-linejoin="round" stroke-linecap="round"/>';
       for(var pd=0;pd<N;pd++){
-        if(chartData.prob[pd]==null)continue;
-        g+='<circle cx="'+X(pd).toFixed(1)+'" cy="'+YP(chartData.prob[pd]).toFixed(1)+'" r="'+(small?2.6:3.4)+'" fill="#c96a12" stroke="#fff" stroke-width="1.3"/>';
+        if(bins[pd].prob==null)continue;
+        g+='<circle cx="'+X(pd).toFixed(1)+'" cy="'+YP(bins[pd].prob).toFixed(1)+'" r="'+(small?2.4:3.2)+'" fill="#c96a12" stroke="#fff" stroke-width="1.3"/>';
       }
     }
-    $("chartLegend").innerHTML='<span><span class="sw sw-bar" style="background:#0e7c86"></span>每小時雨量（左軸）</span>'+
+    $("chartLegend").innerHTML='<span><span class="sw sw-bar" style="background:#0e7c86"></span>每 3 小時雨量（左軸）</span>'+
       '<span><span class="sw" style="background:#c96a12"></span>降雨機率（右軸）</span>';
-    chartSummary="12 小時總雨量 "+fmt(total,1)+"・最大時雨量 "+fmt(maxBar,1)+
-      "（"+chartData.times[iMax].slice(11,13)+"時）";
-    $("chartSrc").textContent="未來 12 小時・每小時雨量與機率，"+regionLabel()+"預報（Open-Meteo）。";
+    var mt=bins[iMax].t;
+    chartSummary="72 小時總雨量 "+fmt(total,1)+"・最大 3 小時雨量 "+fmt(maxBar,1)+
+      "（"+Number(mt.slice(5,7))+"/"+Number(mt.slice(8,10))+" "+mt.slice(11,13)+"時起）";
+    $("chartSrc").textContent="未來 72 小時・每 3 小時雨量與機率，"+regionLabel()+"預報（Open-Meteo）。";
   }
   g+='<line id="chartCross" x1="0" y1="'+T+'" x2="0" y2="'+(T+ph)+'" stroke="#12303f" stroke-width="1.4" stroke-dasharray="3 3" style="display:none"/>';
   g+='<circle id="chartDot" r="4.5" fill="#12303f" stroke="#fff" stroke-width="2" style="display:none"/>';
   g+='<rect id="chartHit" x="'+L+'" y="'+T+'" width="'+pw+'" height="'+ph+'" fill="transparent"/>';
   stage.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+
-    (isTemp?"未來 12 小時每小時溫度折線圖":"未來 12 小時每小時降雨長條與機率圖")+'">'+g+'</svg>';
+    (isTemp?"未來 72 小時每小時溫度折線圖":"未來 72 小時每 3 小時降雨長條與機率圖")+'">'+g+'</svg>';
   $("chartReadout").textContent=chartSummary;
   chartGeom=geom;
   var hit=stage.querySelector("#chartHit"),cross=stage.querySelector("#chartCross"),dot=stage.querySelector("#chartDot");
@@ -921,18 +961,19 @@ function renderChart(){
     var rect=stage.getBoundingClientRect();
     var x=(ev.clientX-rect.left)*(W/rect.width);
     var idx=Math.max(0,Math.min(N-1,Math.floor((x-L)/pw*N)));
-    var t=chartData.times[idx];
     var cx2=X(idx);
     cross.setAttribute("x1",cx2);cross.setAttribute("x2",cx2);cross.style.display="";
     if(isTemp){
+      var t=chartData.times[idx];
       dot.setAttribute("cx",cx2);dot.setAttribute("cy",geom.y(chartData.temp[idx]));dot.style.display="";
       $("chartReadout").textContent=Number(t.slice(5,7))+"/"+Number(t.slice(8,10))+" "+
         t.slice(11,13)+"時・溫度 "+fmt(chartData.temp[idx],1);
     }else{
-      dot.setAttribute("cx",cx2);dot.setAttribute("cy",geom.yr(chartData.precip[idx]||0));dot.style.display="";
-      $("chartReadout").textContent=Number(t.slice(5,7))+"/"+Number(t.slice(8,10))+" "+
-        t.slice(11,13)+"時・雨量 "+fmt(chartData.precip[idx]||0,1)+
-        (chartData.prob[idx]==null?"":"・機率 "+fmt(chartData.prob[idx]));
+      var bn=bins[idx];
+      dot.setAttribute("cx",cx2);dot.setAttribute("cy",geom.yr(bn.rain));dot.style.display="";
+      $("chartReadout").textContent=Number(bn.t.slice(5,7))+"/"+Number(bn.t.slice(8,10))+" "+
+        bn.t.slice(11,13)+"–"+bn.end.slice(11,13)+"時・雨量 "+fmt(bn.rain,1)+
+        (bn.prob==null?"":"・機率 "+fmt(bn.prob));
     }
   }
   hit.addEventListener("pointermove",onMove);
