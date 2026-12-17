@@ -446,6 +446,20 @@ footer{flex:none;font-size:12.5px;line-height:1.45;padding-bottom:0;white-space:
 .hour.tod-night .p-cloud{fill:#c7d3e8}
 .hour.tod-day{color:#17324a}
 .hour.tod-day .t{color:#4c6478}
+/* 最近地震（取代單位說明）：標題＋最近3次，高度不超過 hero 88px */
+.quakes{width:322px;flex:none;padding:7px 12px;line-height:1.35}
+.quake-head{display:flex;align-items:baseline;gap:8px}
+.quake-head b{font-size:14.5px}
+.quake-head span{margin-left:auto;color:var(--muted);font-size:11.5px;font-weight:700;white-space:nowrap}
+.quake-row{display:grid;grid-template-columns:68px minmax(0,1fr) auto;gap:7px;
+  font-size:12.5px;font-weight:700;white-space:nowrap;padding-top:2px}
+.quake-row .q-time{color:var(--muted);font-variant-numeric:tabular-nums}
+.quake-row .q-loc{overflow:hidden;text-overflow:ellipsis}
+.quake-row .q-meta{font-variant-numeric:tabular-nums}
+.quake-row .q-mag{font-weight:900;color:#b3401e}
+.quake-row .q-mag.q-big{color:#c81e1e}
+.quake-msg{color:var(--muted);font-size:12.5px;font-weight:700;padding-top:2px}
+.wrap.is-mobile .quakes{width:100%}
 </style>
 </head>
 <body>
@@ -497,10 +511,9 @@ footer{flex:none;font-size:12.5px;line-height:1.45;padding-bottom:0;white-space:
     <div class="stat"><div class="stat-label" data-icon="sunrise">日出</div><div class="stat-num" id="stSunrise">--:--</div></div>
     <div class="stat"><div class="stat-label" data-icon="sunset">日落</div><div class="stat-num" id="stSunset">--:--</div></div>
   </section>
-    <aside class="units" aria-label="單位說明">
-      <b>單位說明</b>　溫度 <span>°C</span>　濕度・降雨機率 <span>%</span><br>
-      雨量 <span>mm</span>　風速 <span>m/s（小字 km/h）</span><br>
-      紫外線・AQI <span>指數</span>　雷達迴波 <span>dBZ</span>
+    <aside class="units quakes" aria-label="最近地震">
+      <div class="quake-head"><b>最近地震</b><span>中央氣象署報告</span></div>
+      <div id="quakeList"><div class="quake-msg">載入中…</div></div>
     </aside>
   </section>
 
@@ -563,7 +576,7 @@ footer{flex:none;font-size:12.5px;line-height:1.45;padding-bottom:0;white-space:
   </div>
 
   <footer>
-    天氣與空氣品質：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> 即時抓取・雷達：中央氣象署・假日：人事行政總處 115、116 年辦公日曆表・台灣時間
+    天氣與空氣品質：<a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> 即時抓取・雷達與地震：中央氣象署（地震經 <a href="https://exptech.dev/" target="_blank" rel="noopener">ExpTech</a> API）・假日：人事行政總處 115、116 年辦公日曆表・台灣時間
   </footer>
 </div>
 </div>
@@ -1264,7 +1277,38 @@ function nearestCity(lat,lon){
   });
 })();
 
-function refreshAll(){loadForecast();loadRadar()}
+/* 最近地震3次：中央氣象署地震報告，經 ExpTech 公開 API 即時抓取
+   （氣象署開放資料 API 需授權碼，寫進公開網頁會外露，故走此路徑）。
+   震度 int 0–9 對應 0,1,2,3,4,5弱,5強,6弱,6強,7。 */
+var QUAKE_INT=["0","1","2","3","4","5弱","5強","6弱","6強","7"];
+function escHtml(s){return String(s).replace(/[&<>"']/g,function(c){
+  return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function loadQuakes(){
+  fetch("https://api.core.exptech.dev/api/v2/eq/report?limit=3")
+  .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+  .then(function(list){
+    if(!Array.isArray(list)||!list.length)throw new Error("empty");
+    $("quakeList").innerHTML=list.slice(0,3).map(function(q){
+      var d=new Date(q.time+8*3600*1000); /* 轉台灣時間 */
+      var when=(d.getUTCMonth()+1)+"/"+d.getUTCDate()+" "+
+        pad(d.getUTCHours())+":"+pad(d.getUTCMinutes());
+      var m=/位於([^)]+)\)/.exec(q.loc||"");
+      var loc=m?m[1]:(q.loc||"").replace(/\s+/g,"");
+      var mag=Number(q.mag);
+      return '<div class="quake-row" title="'+escHtml(q.loc||"")+'">'+
+        '<span class="q-time">'+when+'</span>'+
+        '<span class="q-loc">'+escHtml(loc)+'</span>'+
+        '<span class="q-meta"><span class="q-mag'+(mag>=5?" q-big":"")+'">M'+
+        mag.toFixed(1)+'</span> 震度'+(QUAKE_INT[q.int]||q.int)+
+        ' 深'+Math.round(q.depth)+'</span></div>';
+    }).join("");
+  }).catch(function(){
+    if(!$("quakeList").querySelector(".quake-row"))
+      $("quakeList").innerHTML='<div class="quake-msg">地震資料暫時抓不到</div>';
+  });
+}
+
+function refreshAll(){loadForecast();loadRadar();loadQuakes()}
 $("refreshBtn").addEventListener("click",refreshAll);
 $("retryBtn").addEventListener("click",loadForecast);
 
@@ -1299,6 +1343,7 @@ if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fitToScreen);
 
 loadForecast();
 loadRadar();
+loadQuakes();
 })();
 </script>
 </body>
