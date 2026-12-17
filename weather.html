@@ -34,8 +34,31 @@ body{
   will-change:transform;
 }
 button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
-button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #7fc4cc;outline-offset:2px;border-radius:8px}
-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #7fc4cc;outline-offset:2px;border-radius:8px}
+header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;position:relative}
+.region-select{
+  font:inherit;font-size:26px;font-weight:900;letter-spacing:.02em;color:var(--ink);
+  height:38px;max-width:230px;padding:0 34px 0 12px;border:1px solid var(--line);
+  border-radius:12px;background-color:var(--card);cursor:pointer;
+  appearance:none;-webkit-appearance:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230a5f68' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 10px center;
+}
+.locate-btn{
+  height:38px;padding:0 14px;border:1px solid var(--teal);border-radius:99px;
+  background:var(--card);color:var(--teal-d);font-size:15px;font-weight:900;
+  display:inline-flex;align-items:center;gap:5px;white-space:nowrap;flex:none;
+}
+.locate-btn svg{width:17px;height:17px}
+.locate-btn:hover{background:var(--card2)}
+.locate-btn:disabled{opacity:.55;cursor:wait}
+.loc-msg{
+  position:absolute;left:0;top:44px;z-index:30;max-width:520px;
+  background:var(--card);border:1px solid var(--line);border-radius:10px;
+  box-shadow:0 6px 18px rgba(18,48,63,.16);padding:7px 12px;
+  font-size:14px;font-weight:700;color:var(--teal-d);
+}
+.loc-msg.err{color:var(--red);border-color:#f0c4bf}
 header h1{font-size:clamp(26px,3.4vw,38px);font-weight:900;letter-spacing:.02em}
 .clock{color:var(--muted);font-size:clamp(14px,1.6vw,18px);font-weight:500}
 .head-right{margin-left:auto;display:flex;align-items:center;gap:10px;color:var(--muted);font-size:15px}
@@ -160,6 +183,12 @@ footer a{color:var(--teal-d);font-weight:700}
 .wrap.is-mobile{padding:10px 12px 8px;gap:7px}
 .wrap.is-mobile header{gap:8px;flex-wrap:nowrap}
 .wrap.is-mobile header h1{font-size:25px;white-space:nowrap}
+.wrap.is-mobile .region-select{font-size:20px;height:36px;max-width:118px;padding:0 26px 0 8px;background-position:right 7px center}
+.wrap.is-mobile .locate-btn{height:36px;padding:0 9px;font-size:13px;gap:3px}
+.wrap.is-mobile .locate-btn svg{width:15px;height:15px}
+.wrap.is-mobile .loc-msg{top:42px;max-width:340px;font-size:12.5px}
+.wrap.is-mobile .region-select{flex:none}
+.wrap.is-mobile .clock{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .wrap.is-mobile .clock{font-size:12.5px;white-space:nowrap}
 .wrap.is-mobile .head-right{font-size:12px;gap:6px;white-space:nowrap}
 .wrap.is-mobile .refresh{width:36px;height:36px;flex:none}
@@ -380,7 +409,12 @@ footer{flex:none;font-size:12.5px;line-height:1.45;padding-bottom:0;white-space:
 <div class="wrap" id="app">
 
   <header>
-    <h1>新竹市</h1>
+    <select class="region-select" id="regionSelect" aria-label="選擇縣市"></select>
+    <button class="locate-btn" id="locateBtn" type="button" title="用網路／GPS 定位目前位置">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-5.6-7-11a7 7 0 0 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.8"/></svg>
+      <span id="locateLabel">定位</span>
+    </button>
+    <div class="loc-msg" id="locMsg" role="status" hidden></div>
     <div class="clock" id="clock">—</div>
     <div class="head-right">
       <span id="updated">載入中…</span>
@@ -406,7 +440,7 @@ footer{flex:none;font-size:12.5px;line-height:1.45;padding-bottom:0;white-space:
     <div class="wind">
       <div class="wind-label">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 8h9a3 3 0 1 0-3-3"/><path d="M2 12h14a3 3 0 1 1-3 3"/><path d="M3 16h6"/></svg>
-        風城的風
+        <span id="windLabel">風城的風</span>
       </div>
       <div class="wind-num" id="windNum">--</div>
       <div class="wind-sub" id="windSub">-- ・ --</div>
@@ -468,7 +502,7 @@ footer{flex:none;font-size:12.5px;line-height:1.45;padding-bottom:0;white-space:
           <div class="chart-readout" id="chartReadout">載入中…</div>
         </div>
         <div class="stage" id="chartStage"><p class="stage-msg">圖表載入中…</p></div>
-        <p class="src-line" id="chartSrc">未來 12 小時・新竹市預報（Open-Meteo）。</p>
+        <p class="src-line" id="chartSrc">未來 12 小時・預報（Open-Meteo）。</p>
       </div>
     </section>
   </div>
@@ -482,7 +516,20 @@ footer{flex:none;font-size:12.5px;line-height:1.45;padding-bottom:0;white-space:
 <script>
 (function(){
 "use strict";
-var LAT=24.8138, LON=120.9675;
+/* 台灣 22 縣市代表座標（縣市政府／市中心附近，寫死於程式內） */
+var CITIES=[
+["臺北市",25.0375,121.5637],["新北市",25.0124,121.4657],["桃園市",24.9936,121.3010],
+["臺中市",24.1619,120.6468],["臺南市",22.9999,120.2269],["高雄市",22.6273,120.3014],
+["基隆市",25.1317,121.7442],["新竹市",24.8138,120.9675],["新竹縣",24.8269,121.0129],
+["苗栗縣",24.5602,120.8214],["彰化縣",24.0517,120.5159],["南投縣",23.9160,120.6850],
+["雲林縣",23.7093,120.5417],["嘉義市",23.4791,120.4493],["嘉義縣",23.4591,120.2930],
+["屏東縣",22.6762,120.4948],["宜蘭縣",24.7020,121.7378],["花蓮縣",23.9872,121.6016],
+["臺東縣",22.7583,121.1444],["澎湖縣",23.5693,119.5793],["金門縣",24.4321,118.3171],
+["連江縣",26.1605,119.9517]
+];
+var REGION_KEY="weather-region-v1";
+var current={name:"新竹市",lat:24.8138,lon:120.9675,located:false};
+var locatedPos=null; /* {name,lat,lon} 最近一次定位結果 */
 var $=function(id){return document.getElementById(id)};
 var WEEK=["週日","週一","週二","週三","週四","週五","週六"];
 var HOLIDAYS={};
@@ -572,13 +619,20 @@ function tickClock(){
 tickClock(); setInterval(tickClock,20000);
 
 var chartData=null, chartSummary="", chartGeom=null, lastChartW=0, lastChartH=0;
-var FORECAST_URL="https://api.open-meteo.com/v1/forecast?latitude="+LAT+"&longitude="+LON+
+function forecastUrl(){
+  return "https://api.open-meteo.com/v1/forecast?latitude="+current.lat+"&longitude="+current.lon+
   "&timezone=Asia%2FTaipei&wind_speed_unit=ms&forecast_days=8"+
   "&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m"+
   "&hourly=temperature_2m,weather_code,precipitation,precipitation_probability,uv_index,is_day"+
   "&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_sum,precipitation_probability_max,wind_speed_10m_max";
-var AQI_URL="https://air-quality-api.open-meteo.com/v1/air-quality?latitude="+LAT+"&longitude="+LON+
+}
+function aqiUrl(){
+  return "https://air-quality-api.open-meteo.com/v1/air-quality?latitude="+current.lat+"&longitude="+current.lon+
   "&timezone=Asia%2FTaipei&current=us_aqi";
+}
+function regionLabel(){
+  return current.located?("目前位置（近"+current.name+"）"):current.name;
+}
 
 function hourIndex(times){
   var n=taipeiNow();
@@ -654,12 +708,15 @@ function renderForecast(d){
   renderChart();
 }
 
+var forecastSeq=0;
 function loadForecast(){
+  var seq=++forecastSeq;
   $("refreshBtn").classList.add("spin");
-  var p1=fetch(FORECAST_URL).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()});
-  var p2=fetch(AQI_URL).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
+  var p1=fetch(forecastUrl()).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()});
+  var p2=fetch(aqiUrl()).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})
     .catch(function(){return null});
   return Promise.all([p1,p2]).then(function(res){
+    if(seq!==forecastSeq)return; /* 已切換地區，舊回應不覆蓋 */
     renderForecast(res[0]);
     if(res[1]&&res[1].current&&res[1].current.us_aqi!=null){
       var a=Math.round(res[1].current.us_aqi);
@@ -669,12 +726,13 @@ function loadForecast(){
     $("updated").textContent="更新於 "+pad(n.getHours())+":"+pad(n.getMinutes());
     $("errorBox").hidden=true;
   }).catch(function(){
+    if(seq!==forecastSeq)return;
     $("errorBox").hidden=false;
     $("updated").textContent="更新失敗";
     if($("curDesc").textContent==="載入中")$("curDesc").textContent="資料暫時抓不到";
     if(!$("week").querySelector(".day"))$("week").innerHTML='<p class="loading">資料暫時抓不到，請按上方重新載入。</p>';
     if(!$("hourly").children.length)$("hourly").innerHTML='<div class="hour" style="grid-column:1/-1;padding:14px">資料暫時抓不到</div>';
-  }).then(function(){$("refreshBtn").classList.remove("spin")});
+  }).then(function(){if(seq===forecastSeq)$("refreshBtn").classList.remove("spin")});
 }
 
 
@@ -769,7 +827,7 @@ function renderChart(){
       '<span><span class="dot" style="background:#0e7c86"></span>12 小時最低</span>';
     chartSummary="12 小時最高 "+fmt(mx,1)+"（"+chartData.times[iHi].slice(11,13)+"時）・最低 "+
       fmt(mn,1)+"（"+chartData.times[iLo].slice(11,13)+"時）";
-    $("chartSrc").textContent="未來 12 小時・每小時溫度，新竹市預報（Open-Meteo）。";
+    $("chartSrc").textContent="未來 12 小時・每小時溫度，"+regionLabel()+"預報（Open-Meteo）。";
   }else{
     var maxBar=0,total=0,iMax=0;
     for(var bi=0;bi<N;bi++){
@@ -820,7 +878,7 @@ function renderChart(){
       '<span><span class="sw" style="background:#c96a12"></span>降雨機率（右軸）</span>';
     chartSummary="12 小時總雨量 "+fmt(total,1)+"・最大時雨量 "+fmt(maxBar,1)+
       "（"+chartData.times[iMax].slice(11,13)+"時）";
-    $("chartSrc").textContent="未來 12 小時・每小時雨量與機率，新竹市預報（Open-Meteo）。";
+    $("chartSrc").textContent="未來 12 小時・每小時雨量與機率，"+regionLabel()+"預報（Open-Meteo）。";
   }
   g+='<line id="chartCross" x1="0" y1="'+T+'" x2="0" y2="'+(T+ph)+'" stroke="#12303f" stroke-width="1.4" stroke-dasharray="3 3" style="display:none"/>';
   g+='<circle id="chartDot" r="4.5" fill="#12303f" stroke="#fff" stroke-width="2" style="display:none"/>';
@@ -949,6 +1007,111 @@ document.querySelectorAll("[data-layer]").forEach(function(btn){
     if(layer!=="radar"){stopRadarPlay();renderChart()}
   });
 });
+
+/* ===== 地區選擇：22 縣市下拉＋網路定位 ===== */
+var locMsgTimer=null;
+function showLocMsg(text,isErr,sticky){
+  var m=$("locMsg");
+  m.textContent=text;
+  m.className="loc-msg"+(isErr?" err":"");
+  m.hidden=false;
+  if(locMsgTimer)clearTimeout(locMsgTimer);
+  if(!sticky)locMsgTimer=setTimeout(function(){m.hidden=true},isErr?6000:4000);
+}
+function saveRegion(){
+  try{localStorage.setItem(REGION_KEY,JSON.stringify({
+    name:current.name,lat:current.lat,lon:current.lon,located:current.located,
+    locatedPos:locatedPos
+  }))}catch(e){}
+}
+function syncRegionUI(){
+  var sel=$("regionSelect");
+  var locOpt=sel.querySelector('option[value="__loc"]');
+  if(locatedPos){
+    if(!locOpt){
+      locOpt=document.createElement("option");
+      locOpt.value="__loc";
+      sel.insertBefore(locOpt,sel.firstChild);
+    }
+    locOpt.textContent="目前位置（近"+locatedPos.name+"）";
+  }
+  sel.value=current.located?"__loc":current.name;
+  $("windLabel").textContent=(current.name==="新竹市")?"風城的風":"風速";
+  document.title=regionLabel()+"天氣";
+}
+function applyRegion(name,lat,lon,located,reload){
+  current={name:name,lat:lat,lon:lon,located:!!located};
+  if(located)locatedPos={name:name,lat:lat,lon:lon};
+  syncRegionUI();
+  saveRegion();
+  if(reload!==false)loadForecast();
+}
+function nearestCity(lat,lon){
+  var best=CITIES[0],bestD=Infinity;
+  for(var i=0;i<CITIES.length;i++){
+    var dLat=(CITIES[i][1]-lat)*Math.PI/180, dLon=(CITIES[i][2]-lon)*Math.PI/180;
+    var a=Math.sin(dLat/2)*Math.sin(dLat/2)+
+      Math.cos(lat*Math.PI/180)*Math.cos(CITIES[i][1]*Math.PI/180)*
+      Math.sin(dLon/2)*Math.sin(dLon/2);
+    var d=2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));
+    if(d<bestD){bestD=d;best=CITIES[i]}
+  }
+  return best[0];
+}
+(function initRegion(){
+  var sel=$("regionSelect");
+  CITIES.forEach(function(c){
+    var o=document.createElement("option");
+    o.value=c[0]; o.textContent=c[0];
+    sel.appendChild(o);
+  });
+  var saved=null;
+  try{saved=JSON.parse(localStorage.getItem(REGION_KEY)||"null")}catch(e){}
+  if(saved&&saved.locatedPos&&isFinite(saved.locatedPos.lat)&&isFinite(saved.locatedPos.lon)){
+    locatedPos={name:saved.locatedPos.name,lat:saved.locatedPos.lat,lon:saved.locatedPos.lon};
+  }
+  if(saved&&isFinite(saved.lat)&&isFinite(saved.lon)&&saved.name){
+    applyRegion(saved.name,saved.lat,saved.lon,!!saved.located,false);
+  }else{
+    syncRegionUI();
+  }
+  sel.addEventListener("change",function(){
+    $("locMsg").hidden=true;
+    if(sel.value==="__loc"&&locatedPos){
+      applyRegion(locatedPos.name,locatedPos.lat,locatedPos.lon,true);
+      return;
+    }
+    for(var i=0;i<CITIES.length;i++){
+      if(CITIES[i][0]===sel.value){
+        applyRegion(CITIES[i][0],CITIES[i][1],CITIES[i][2],false);
+        return;
+      }
+    }
+  });
+  $("locateBtn").addEventListener("click",function(){
+    var btn=$("locateBtn"),label=$("locateLabel");
+    if(!navigator.geolocation){
+      showLocMsg("這個瀏覽器不支援定位，請手動選擇縣市。",true);
+      return;
+    }
+    btn.disabled=true; label.textContent="定位中…";
+    showLocMsg("定位中，請允許瀏覽器取得目前位置…",false,true);
+    navigator.geolocation.getCurrentPosition(function(pos){
+      btn.disabled=false; label.textContent="定位";
+      var lat=Math.round(pos.coords.latitude*10000)/10000;
+      var lon=Math.round(pos.coords.longitude*10000)/10000;
+      var near=nearestCity(lat,lon);
+      applyRegion(near,lat,lon,true);
+      showLocMsg("已定位：目前位置（近"+near+"），天氣已更新。",false);
+    },function(err){
+      btn.disabled=false; label.textContent="定位";
+      var msg="定位失敗，已維持原地區，請手動選擇縣市。";
+      if(err&&err.code===1)msg="定位權限被拒絕，已維持原地區；請允許定位或手動選擇縣市。";
+      else if(err&&err.code===3)msg="定位逾時，已維持原地區，請再試一次或手動選擇縣市。";
+      showLocMsg(msg,true);
+    },{enableHighAccuracy:false,timeout:10000,maximumAge:60000});
+  });
+})();
 
 function refreshAll(){loadForecast();loadRadar()}
 $("refreshBtn").addEventListener("click",refreshAll);
