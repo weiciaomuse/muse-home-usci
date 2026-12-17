@@ -326,6 +326,19 @@ footer{flex:none;font-size:12.5px;line-height:1.45;padding-bottom:0;white-space:
 .wrap.is-mobile .chart-head{min-height:58px}
 .wrap.is-mobile .chart-legend{font-size:11px;gap:8px}
 .wrap.is-mobile .chart-readout{font-size:11.5px}
+/* ===== 左下一週縮窄、空間讓給雲圖（2026-12-17 使用者截圖要求）=====
+   桌機畫布內寬 1324、gap 14：左欄 1.58fr≈892 → 0.90fr≈590，
+   右欄 0.74fr≈418 → 1.10fr≈720（+302px 全給圖區）。
+   一週內容靠左收緊：日期 92 + 圖示描述 102 + 機率/雨量/風速 170
+   + 溫度條約 169（軌道約 113，固定刻度 5–30 與高低溫數字保留），
+   字級不縮，只砍空白。雷達圖寬 386→570 置中 cover，
+   上下各裁約 13% 海域邊緣，台灣本島完整、線性放大約 36%；
+   12 小時圖表同步利用 688px 寬圖區。手機維持原並排配置。 */
+.bottom{grid-template-columns:minmax(0,0.90fr) minmax(0,1.10fr)}
+.day{grid-template-columns:92px 102px 170px minmax(132px,1fr);gap:8px}
+.stage img{
+  left:50%;right:auto;width:min(100%,570px);transform:translateX(-50%);
+}
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
 }
