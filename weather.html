@@ -329,6 +329,37 @@ footer{flex:none;font-size:12.5px;line-height:1.45;padding-bottom:0;white-space:
 @media (prefers-reduced-motion:reduce){
   *{animation:none!important;transition:none!important}
 }
+
+/* 天氣圖示顏色：依狀況分辨，12小時/一週/目前共用 */
+.wx-sun .p-sun{stroke:#dd7a00}.wx-sun .p-fill{fill:#ffd166}
+.wx-moon .p-moon{stroke:#3b4a8f}.wx-moon .p-fill{fill:#dbe2ff}
+.wx-partly .p-sun{stroke:#e89b0c}.wx-partly .p-fill{fill:#ffe29a}
+.wx-partly .p-cloud{stroke:#7d97ad;fill:#e8eff5}
+.wx-mostly .p-sun{stroke:#cf941f}.wx-mostly .p-fill{fill:#f7e3ae}
+.wx-mostly .p-cloud{stroke:#5f7d94;fill:#dbe6ef}
+.wx-partly-night .p-moon{stroke:#5468b8}.wx-partly-night .p-fill{fill:#e3e8ff}
+.wx-partly-night .p-cloud{stroke:#71879c;fill:#e2eaf1}
+.wx-mostly-night .p-moon{stroke:#46579e}.wx-mostly-night .p-fill{fill:#d5dcf7}
+.wx-mostly-night .p-cloud{stroke:#546e84;fill:#d3dfe9}
+.wx-overcast .p-cloud{stroke:#4f6577;fill:#d7e2ea}
+.wx-fog .p-cloud{stroke:#7a8b99;fill:#e6ecef}
+.wx-fog .p-fog{stroke:#93a5b1}
+.wx-drizzle .p-cloud{stroke:#6f8ca3;fill:#dde8f0}
+.wx-drizzle .p-rain{stroke:#4aa3d8;stroke-width:2.7}
+.wx-rain .p-cloud{stroke:#557b99;fill:#d3e4f2}
+.wx-rain .p-rain{stroke:#1f7fc1;stroke-width:2.5}
+.wx-rain-mod .p-cloud{stroke:#466e8c;fill:#c9ddef}
+.wx-rain-mod .p-rain{stroke:#0f6cb3;stroke-width:2.6}
+.wx-heavy .p-cloud{stroke:#33566f;fill:#bcd3e6}
+.wx-heavy .p-rain{stroke:#0b4f8a;stroke-width:2.8}
+.wx-storm .p-cloud{stroke:#3d3a6e;fill:#cfcdea}
+.wx-storm .p-rain{stroke:#3730a3;stroke-width:2.9}
+.wx-thunder .p-cloud{stroke:#4b4468;fill:#d8d2e8}
+.wx-thunder .p-bolt{stroke:#d97706;fill:#ffc400;stroke-width:1.8}
+.wx-snow .p-cloud{stroke:#6d8aa3;fill:#eaf3f9}
+.wx-snow .p-snow{stroke:#1499c2;stroke-width:2.7}
+.wx-freezing .p-cloud{stroke:#5b7f9e;fill:#dcecf5}
+.wx-freezing .p-rain{stroke:#2fa8cf;stroke-width:2.6}
 </style>
 </head>
 <body>
@@ -453,17 +484,17 @@ var HOLIDAYS={};
 
 function svg(paths){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths+'</svg>'}
 var ICONS={
-  sun:svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
-  moon:svg('<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
-  partly:svg('<circle cx="8" cy="8" r="3.2"/><path d="M8 1.8v1.6M1.8 8h1.6M3.6 3.6l1.1 1.1M12.4 3.6l-1.1 1.1"/><path d="M10 21h8.5a3.5 3.5 0 0 0 .6-6.95A5 5 0 0 0 9.4 15 3.2 3.2 0 0 0 10 21z"/>'),
-  partlyNight:svg('<path d="M15.5 3.5A6.5 6.5 0 1 0 20 10a5.2 5.2 0 0 1-4.5-6.5z"/><path d="M7 21h10.5a3.5 3.5 0 0 0 .6-6.95A5 5 0 0 0 8.4 15 3.2 3.2 0 0 0 7 21z"/>'),
-  cloud:svg('<path d="M6.5 19h11a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 12 3.6 3.6 0 0 0 6.5 19z"/>'),
-  fog:svg('<path d="M6.5 15h11a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 8 3.6 3.6 0 0 0 6.5 15z"/><path d="M4 19h16M6 22h12"/>'),
-  drizzle:svg('<path d="M6.5 14h11a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 7 3.6 3.6 0 0 0 6.5 14z"/><path d="M8 18h.01M12 19.5h.01M16 18h.01M10 21.5h.01M14 21.5h.01"/>'),
-  rain:svg('<path d="M6.5 14h11a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 7 3.6 3.6 0 0 0 6.5 14z"/><path d="M8 17.5l-1 3M12.5 17.5l-1 3M17 17.5l-1 3"/>'),
-  heavyRain:svg('<path d="M6.5 13h11a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 6 3.6 3.6 0 0 0 6.5 13z"/><path d="M7.5 16l-1.2 3.5M11.5 16l-1.2 3.5M15.5 16l-1.2 3.5M19 16l-1.2 3.5"/>'),
-  snow:svg('<path d="M6.5 14h11a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 7 3.6 3.6 0 0 0 6.5 14z"/><path d="M8 18h.01M12 20h.01M16 18h.01M10 21.5h.01M14 21.5h.01"/>'),
-  thunder:svg('<path d="M6.5 14h11a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 7 3.6 3.6 0 0 0 6.5 14z"/><path d="M12.5 15L9.5 19.5h3L10.5 23"/>'),
+  sun:svg('<circle class="p-sun p-fill" cx="12" cy="12" r="4"/><path class="p-sun" d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'),
+  moon:svg('<path class="p-moon p-fill" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>'),
+  partly:svg('<circle class="p-sun p-fill" cx="8" cy="8" r="3.2"/><path class="p-sun" d="M8 1.8v1.6M1.8 8h1.6M3.6 3.6l1.1 1.1M12.4 3.6l-1.1 1.1"/><path class="p-cloud" d="M10 21h8.5a3.5 3.5 0 0 0 .6-6.95A5 5 0 0 0 9.4 15 3.2 3.2 0 0 0 10 21z"/>'),
+  partlyNight:svg('<path class="p-moon p-fill" d="M15.5 3.5A6.5 6.5 0 1 0 20 10a5.2 5.2 0 0 1-4.5-6.5z"/><path class="p-cloud" d="M7 21h10.5a3.5 3.5 0 0 0 .6-6.95A5 5 0 0 0 8.4 15 3.2 3.2 0 0 0 7 21z"/>'),
+  cloud:svg('<path class="p-cloud" d="M6.5 19h11a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 12 3.6 3.6 0 0 0 6.5 19z"/>'),
+  fog:svg('<path class="p-cloud" d="M6.5 15h11a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 8 3.6 3.6 0 0 0 6.5 15z"/><path class="p-fog" d="M4 19h16M6 22h12"/>'),
+  drizzle:svg('<path class="p-cloud" d="M6.5 14h11a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 7 3.6 3.6 0 0 0 6.5 14z"/><path class="p-rain" d="M8 18h.01M12 19.5h.01M16 18h.01M10 21.5h.01M14 21.5h.01"/>'),
+  rain:svg('<path class="p-cloud" d="M6.5 14h11a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 7 3.6 3.6 0 0 0 6.5 14z"/><path class="p-rain" d="M8 17.5l-1 3M12.5 17.5l-1 3M17 17.5l-1 3"/>'),
+  heavyRain:svg('<path class="p-cloud" d="M6.5 13h11a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 6 3.6 3.6 0 0 0 6.5 13z"/><path class="p-rain" d="M7.5 16l-1.2 3.5M11.5 16l-1.2 3.5M15.5 16l-1.2 3.5M19 16l-1.2 3.5"/>'),
+  snow:svg('<path class="p-cloud" d="M6.5 14h11a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 7 3.6 3.6 0 0 0 6.5 14z"/><path class="p-snow" d="M8 18h.01M12 20h.01M16 18h.01M10 21.5h.01M14 21.5h.01"/>'),
+  thunder:svg('<path class="p-cloud" d="M6.5 14h11a4 4 0 0 0 .8-7.9A5.5 5.5 0 0 0 7.6 7 3.6 3.6 0 0 0 6.5 14z"/><path class="p-bolt" d="M12.5 15L9.5 19.5h3L10.5 23"/>'),
   drop:svg('<path d="M12 3.5s6 6.6 6 10.5a6 6 0 1 1-12 0C6 10.1 12 3.5 12 3.5z"/>'),
   umbrella:svg('<path d="M12 3a9 9 0 0 1 9 9H3a9 9 0 0 1 9-9z"/><path d="M12 12v6a2.5 2.5 0 0 0 5 0"/>'),
   gauge:svg('<path d="M4 15a8 8 0 1 1 16 0"/><path d="M12 15l4-5"/><path d="M2.5 19h19"/>'),
@@ -476,25 +507,25 @@ document.querySelectorAll(".stat-label").forEach(function(el){
 
 function describe(code,isDay){
   var d=isDay!==0;
-  if(code===0)return{t:"晴朗",i:d?"sun":"moon"};
-  if(code===1)return{t:"晴時多雲",i:d?"partly":"partlyNight"};
-  if(code===2)return{t:"多雲時晴",i:d?"partly":"partlyNight"};
-  if(code===3)return{t:"陰天",i:"cloud"};
-  if(code===45||code===48)return{t:"有霧",i:"fog"};
-  if(code===51||code===53||code===55)return{t:"毛毛雨",i:"drizzle"};
-  if(code===56||code===57)return{t:"凍毛毛雨",i:"drizzle"};
-  if(code===61)return{t:"小雨",i:"rain"};
-  if(code===63)return{t:"中雨",i:"rain"};
-  if(code===65)return{t:"大雨",i:"heavyRain"};
-  if(code===66||code===67)return{t:"凍雨",i:"rain"};
-  if(code===71||code===73||code===75||code===77)return{t:"下雪",i:"snow"};
-  if(code===80)return{t:"陣雨",i:"rain"};
-  if(code===81)return{t:"較大陣雨",i:"heavyRain"};
-  if(code===82)return{t:"暴雨",i:"heavyRain"};
-  if(code===85||code===86)return{t:"陣雪",i:"snow"};
-  if(code===95)return{t:"雷陣雨",i:"thunder"};
-  if(code===96||code===99)return{t:"雷陣雨伴冰雹",i:"thunder"};
-  return{t:"多雲",i:"cloud"};
+  if(code===0)return{t:"晴朗",i:d?"sun":"moon",c:d?"wx-sun":"wx-moon"};
+  if(code===1)return{t:"晴時多雲",i:d?"partly":"partlyNight",c:d?"wx-partly":"wx-partly-night"};
+  if(code===2)return{t:"多雲時晴",i:d?"partly":"partlyNight",c:d?"wx-mostly":"wx-mostly-night"};
+  if(code===3)return{t:"陰天",i:"cloud",c:"wx-overcast"};
+  if(code===45||code===48)return{t:"有霧",i:"fog",c:"wx-fog"};
+  if(code===51||code===53||code===55)return{t:"毛毛雨",i:"drizzle",c:"wx-drizzle"};
+  if(code===56||code===57)return{t:"凍毛毛雨",i:"drizzle",c:"wx-freezing"};
+  if(code===61)return{t:"小雨",i:"rain",c:"wx-rain"};
+  if(code===63)return{t:"中雨",i:"rain",c:"wx-rain-mod"};
+  if(code===65)return{t:"大雨",i:"heavyRain",c:"wx-heavy"};
+  if(code===66||code===67)return{t:"凍雨",i:"rain",c:"wx-freezing"};
+  if(code===71||code===73||code===75||code===77)return{t:"下雪",i:"snow",c:"wx-snow"};
+  if(code===80)return{t:"陣雨",i:"rain",c:"wx-rain"};
+  if(code===81)return{t:"較大陣雨",i:"heavyRain",c:"wx-heavy"};
+  if(code===82)return{t:"暴雨",i:"heavyRain",c:"wx-storm"};
+  if(code===85||code===86)return{t:"陣雪",i:"snow",c:"wx-snow"};
+  if(code===95)return{t:"雷陣雨",i:"thunder",c:"wx-thunder"};
+  if(code===96||code===99)return{t:"雷陣雨伴冰雹",i:"thunder",c:"wx-thunder"};
+  return{t:"多雲",i:"cloud",c:"wx-mostly"};
 }
 function windDesc(ms){
   if(ms<0.3)return"無風，幾乎靜止";
@@ -547,7 +578,7 @@ function renderForecast(d){
   var c=d.current, h=d.hourly, dy=d.daily;
   var desc=describe(c.weather_code,c.is_day);
   $("curTemp").textContent=fmt(c.temperature_2m);
-  $("curIcon").innerHTML=ICONS[desc.i];
+  $("curIcon").innerHTML=ICONS[desc.i]; $("curIcon").className=desc.c;
   $("curDesc").textContent=desc.t;
   $("curSub").textContent="體感 "+fmt(c.apparent_temperature)+" ・ 今日 "+
     fmt(dy.temperature_2m_min[0])+" – "+fmt(dy.temperature_2m_max[0])+
@@ -568,7 +599,7 @@ function renderForecast(d){
   for(var k=1;k<=12;k++){
     var i=hi+k; if(i>=h.time.length)break;
     var dd=describe(h.weather_code[i],h.is_day?h.is_day[i]:1);
-    html+='<div class="hour"><div class="t">'+h.time[i].slice(11,13)+'時</div>'+
+    html+='<div class="hour '+dd.c+'" title="'+dd.t+'"><div class="t">'+h.time[i].slice(11,13)+'時</div>'+
       ICONS[dd.i]+'<div class="v">'+fmt(h.temperature_2m[i])+'</div></div>';
   }
   $("hourly").innerHTML=html;
@@ -590,7 +621,7 @@ function renderForecast(d){
     w+='<div class="day">'+
       '<div class="day-date'+red+'">'+(j===0?"今天":WEEK[dt.getDay()])+
         '<span class="d">'+(dt.getMonth()+1)+"/"+dt.getDate()+'</span></div>'+
-      '<div class="day-desc">'+ICONS[wd.i]+'<span>'+wd.t+'</span></div>'+
+      '<div class="day-desc '+wd.c+'">'+ICONS[wd.i]+'<span>'+wd.t+'</span></div>'+
       '<div class="day-meta">機率 <b>'+fmt(dy.precipitation_probability_max[j])+'</b>・雨量 <b>'+
         fmt(dy.precipitation_sum[j],1)+'</b>・風速 <b>'+fmt(dy.wind_speed_10m_max[j],1)+'</b></div>'+
       '<div class="tempbar"><span class="lo">'+fmt(tLo)+'</span>'+
